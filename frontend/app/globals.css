@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-paper text-ink font-body antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-medium tracking-tight;
+  }
+  a,
+  button {
+    @apply outline-none;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible {
+    @apply ring-2 ring-diamond-deep ring-offset-2;
+  }
+}
+
+::selection {
+  background: #00d9a3;
+  color: #0e1512;
+}
+
+/* Contenu genere par Tiptap (RichTextEditor.tsx) */
+.prose-editor h1 {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.prose-editor h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.prose-editor h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.prose-editor p {
+  margin: 0 0 0.9em;
+}
+.prose-editor ul,
+.prose-editor ol {
+  margin: 0 0 0.9em;
+  padding-left: 1.4em;
+}
+.prose-editor ul {
+  list-style: disc;
+}
+.prose-editor ol {
+  list-style: decimal;
+}
+.prose-editor blockquote {
+  border-left: 3px solid var(--tw-prose-quote-border, #c3e4d6);
+  padding-left: 1em;
+  margin: 0 0 0.9em;
+  font-style: italic;
+  color: #3e4a45;
+}
+.prose-editor code {
+  font-family: "IBM Plex Mono", monospace;
+  background: #f0faf6;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.prose-editor pre {
+  background: #0e1512;
+  color: #f0faf6;
+  padding: 0.9em 1.1em;
+  border-radius: 10px;
+  overflow-x: auto;
+  margin: 0 0 0.9em;
+}
+.prose-editor pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.prose-editor a {
+  color: #00785d;
+  text-decoration: underline;
+}
+.prose-editor img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 0.5em 0;
+}
+.prose-editor table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 0.9em;
+  overflow: hidden;
+}
+.prose-editor table td,
+.prose-editor table th {
+  border: 1px solid #dcefe7;
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+.prose-editor table th {
+  background: #f0faf6;
+  font-weight: 600;
+}
+.prose-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #7c8d86;
+  pointer-events: none;
+  height: 0;
+}
