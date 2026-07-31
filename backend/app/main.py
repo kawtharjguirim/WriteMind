@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analysis, analytics, assist, auth, dashboard, documents, knowledge, oauth, public
+from app.api.routes import analysis, analytics, assist, auth, dashboard, documents, knowledge, oauth, public, templates
 from app.core.config import get_settings
 from app.db.database import Base, engine
 
@@ -29,6 +29,7 @@ app.include_router(knowledge.router)
 app.include_router(analytics.router)
 app.include_router(assist.router)
 app.include_router(public.router)
+app.include_router(templates.router)
 
 
 @app.get("/api/health", tags=["health"])

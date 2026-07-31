@@ -26,3 +26,7 @@ class UserOut(BaseModel):
     oauth_provider: str | None = None
 
     model_config = {"from_attributes": True}
+
+
+class UserUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)

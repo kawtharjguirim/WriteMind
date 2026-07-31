@@ -65,7 +65,7 @@ writemind-ai/
 cd backend
 curl -LsSf https://astral.sh/uv/install.sh | sh   # if you don't have uv yet
 uv sync
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --port 8003
 ```
 
 API docs: `http://localhost:8000/docs`. See [`backend/README.md`](./backend/README.md) for the full endpoint list, environment variables (OAuth setup, Groq key), and architecture notes.

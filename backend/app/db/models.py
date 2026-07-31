@@ -108,3 +108,22 @@ class DocumentComment(Base):
 
     document: Mapped["Document"] = relationship(back_populates="comments")
     author: Mapped["User"] = relationship()
+
+
+class UserTemplate(Base):
+    """Un modele personnalise, sauvegarde par un utilisateur a partir d'un
+    document existant, pour etre reutilise plus tard (contrairement au
+    catalogue fixe dans app/data/templates.py, celui-ci est propre a
+    chaque utilisateur et stocke en base)."""
+
+    __tablename__ = "user_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(100), default="Custom")
+    description: Mapped[str] = mapped_column(String(500), default="")
+    content: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    owner: Mapped["User"] = relationship()

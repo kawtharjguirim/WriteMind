@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorSidePanel } from "@/components/EditorSidePanel";
 import { ExportMenu } from "@/components/ExportMenu";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import { SaveTemplateMenu } from "@/components/SaveTemplateMenu";
 import { ShareMenu } from "@/components/ShareMenu";
 import { api, DocumentDetail } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -120,6 +121,7 @@ export default function DocumentEditorPage() {
             onShareTokenChange={setShareToken}
           />
           <ExportMenu title={title} html={content} editor={editorInstance} />
+          <SaveTemplateMenu token={token} documentId={documentId} />
           <button
             onClick={handleDelete}
             className="flex items-center gap-1.5 rounded-m border border-line-strong px-3.5 py-2 text-sm font-semibold text-flag"

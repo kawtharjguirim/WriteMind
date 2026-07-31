@@ -93,6 +93,21 @@ export interface CommentOut {
   created_at: string;
 }
 
+export interface TemplateOut {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+}
+
+export interface UserTemplateOut {
+  id: number;
+  title: string;
+  category: string;
+  description: string;
+  created_at: string;
+}
+
 export interface ActivityOut {
   actor_name: string;
   action: string;
@@ -243,6 +258,43 @@ export const api = {
 
   deleteComment: (token: string, documentId: number, commentId: number) =>
     request<void>(`/api/documents/${documentId}/comments/${commentId}`, { method: "DELETE" }, token),
+
+  listTemplates: (token: string) => request<TemplateOut[]>("/api/templates", {}, token),
+
+  useTemplate: (token: string, templateId: string) =>
+    request<DocumentDetail>(`/api/templates/${templateId}/use`, { method: "POST" }, token),
+
+  listMyTemplates: (token: string) => request<UserTemplateOut[]>("/api/templates/my", {}, token),
+
+  createMyTemplate: (
+    token: string,
+    payload: { title: string; category: string; description: string; document_id: number },
+  ) =>
+    request<UserTemplateOut>(
+      "/api/templates/my",
+      { method: "POST", body: JSON.stringify(payload) },
+      token,
+    ),
+
+  deleteMyTemplate: (token: string, id: number) =>
+    request<void>(`/api/templates/my/${id}`, { method: "DELETE" }, token),
+
+  useMyTemplate: (token: string, id: number) =>
+    request<DocumentDetail>(`/api/templates/my/${id}/use`, { method: "POST" }, token),
+
+  generateFromTemplate: (token: string, templateId: string, context: string) =>
+    request<DocumentDetail>(
+      `/api/templates/${templateId}/generate`,
+      { method: "POST", body: JSON.stringify({ context }) },
+      token,
+    ),
+
+  generateFromMyTemplate: (token: string, id: number, context: string) =>
+    request<DocumentDetail>(
+      `/api/templates/my/${id}/generate`,
+      { method: "POST", body: JSON.stringify({ context }) },
+      token,
+    ),
 
   shareDocument: (token: string, documentId: number) =>
     request<{ share_token: string }>(`/api/documents/${documentId}/share`, { method: "POST" }, token),
