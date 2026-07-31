@@ -29,7 +29,7 @@ const NAV_ITEMS = [
 // unbuilt: true -> page isn't built yet (still returns 404). Shown with a
 // "Soon" badge instead of silently letting people click into a dead page.
 const ORGANIZE_ITEMS = [
-  { href: "/templates", label: "Templates", icon: FileText, unbuilt: true },
+  { href: "/templates", label: "Templates", icon: FileText },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/team", label: "Team", icon: Users, unbuilt: true },
 ];
