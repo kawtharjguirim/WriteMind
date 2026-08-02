@@ -12,7 +12,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName: string) => Promise<void>;
   loginWithToken: (accessToken: string) => Promise<void>;
-  updateProfile: (fullName: string) => Promise<void>;
+  updateProfile: (payload: { full_name?: string; default_translate_language?: string }) => Promise<void>;
   logout: () => void;
 }
 
@@ -67,9 +67,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await persistToken(accessToken);
   };
 
-  const updateProfile = async (fullName: string) => {
+  const updateProfile = async (payload: { full_name?: string; default_translate_language?: string }) => {
     if (!token) return;
-    const updated = await api.updateMe(token, fullName);
+    const updated = await api.updateMe(token, payload);
     setUser(updated);
   };
 

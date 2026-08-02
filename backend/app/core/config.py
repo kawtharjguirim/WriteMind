@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     # differencier le modele utilise par humanize() vs detect().
     groq_model_reasoning: str = ""
 
+    # SMTP pour l'envoi reel d'emails d'invitation d'equipe. Laisse smtp_host
+    # vide pour desactiver: l'invitation echoue alors avec un message clair
+    # au lieu de pretendre avoir envoye un email qui ne part pas.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_from_name: str = "WriteMind AI"
+    smtp_use_tls: bool = True
+
     # extra="ignore": une variable presente dans .env mais pas declaree
     # ci-dessus est simplement ignoree au lieu de faire planter l'app au
     # demarrage. Utile si tu ajoutes des variables experimentales sans
@@ -56,6 +67,10 @@ class Settings(BaseSettings):
     @property
     def llm_enabled(self) -> bool:
         return bool(self.groq_api_key)
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_host and self.smtp_from_email)
 
 
 @lru_cache

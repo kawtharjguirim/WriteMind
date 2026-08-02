@@ -20,3 +20,15 @@ class KnowledgeStats(BaseModel):
 class AnalyticsSummary(BaseModel):
     documents: DocumentStats
     knowledge_base: KnowledgeStats
+
+
+class TimeseriesPoint(BaseModel):
+    period: str  # "2026-07-25" (day) | "2026-07" (month) | "2026" (year)
+    documents_created: int
+    words_written: int
+    avg_human_score: float | None = None  # None quand aucun document note ne tombe dans cette periode
+
+
+class TimeseriesResponse(BaseModel):
+    granularity: str  # "day" | "month" | "year"
+    points: list[TimeseriesPoint]

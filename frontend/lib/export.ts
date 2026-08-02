@@ -6,6 +6,17 @@ function slugify(title: string): string {
   return (title || "untitled").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 }
 
+/** Convertit un texte brut (avec des paragraphes separes par une ligne
+ * vide) en HTML simple, pour pouvoir reutiliser exportAsMarkdown /
+ * exportAsPdf (qui attendent du HTML) avec du texte brut comme celui
+ * renvoye par l'Humanizer. */
+export function textToHtml(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((para) => `<p>${para.replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
 function downloadBlob(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

@@ -69,6 +69,7 @@ export interface UserOut {
   plan: string;
   avatar_url?: string | null;
   oauth_provider?: string | null;
+  default_translate_language: string;
 }
 
 export interface DocumentListItem {
@@ -108,6 +109,38 @@ export interface UserTemplateOut {
   created_at: string;
 }
 
+export interface TeamMemberOut {
+  user_id: number;
+  full_name: string;
+  email: string;
+  role: "owner" | "editor" | "viewer";
+  document_count: number;
+  joined_at: string;
+  last_seen_at: string | null;
+}
+
+export interface TeamOut {
+  id: number;
+  name: string;
+  owner_id: number;
+  created_at: string;
+  members: TeamMemberOut[];
+}
+
+export interface InviteSentOut {
+  email: string;
+  role: string;
+  team_name: string;
+}
+
+export interface InvitationPreviewOut {
+  team_name: string;
+  inviter_name: string;
+  role: string;
+  email: string;
+  already_accepted: boolean;
+}
+
 export interface ActivityOut {
   actor_name: string;
   action: string;
@@ -132,6 +165,11 @@ export interface TextMetrics {
   avg_sentence_length: number;
 }
 
+export interface ReadabilityOut {
+  flesch_reading_ease: number;
+  grade_level: number;
+}
+
 export interface HumanizeResponse {
   original_text: string;
   humanized_text: string;
@@ -139,6 +177,26 @@ export interface HumanizeResponse {
   score_after: number;
   metrics_before: TextMetrics;
   metrics_after: TextMetrics;
+  readability_before: ReadabilityOut;
+  readability_after: ReadabilityOut;
+  summary: string;
+  powered_by: "groq" | "heuristic";
+}
+
+export interface HumanizeHistoryOut {
+  id: number;
+  original_text: string;
+  humanized_text: string;
+  score_before: number;
+  score_after: number;
+  intensity: string;
+  tone: string | null;
+  metrics_before: TextMetrics;
+  metrics_after: TextMetrics;
+  readability_before: ReadabilityOut;
+  readability_after: ReadabilityOut;
+  summary: string;
+  created_at: string;
 }
 
 export interface DetectFlag {
@@ -151,6 +209,7 @@ export interface DetectResponse {
   ai_probability: number;
   flags: DetectFlag[];
   metrics: TextMetrics;
+  powered_by: "groq" | "heuristic";
 }
 
 export interface KnowledgeSource {
@@ -192,6 +251,20 @@ export interface AnalyticsSummary {
   };
 }
 
+export type Granularity = "day" | "month" | "year";
+
+export interface TimeseriesPoint {
+  period: string;
+  documents_created: number;
+  words_written: number;
+  avg_human_score: number | null;
+}
+
+export interface TimeseriesResponse {
+  granularity: Granularity;
+  points: TimeseriesPoint[];
+}
+
 export type AssistAction =
   | "continue"
   | "improve"
@@ -220,8 +293,8 @@ export const api = {
 
   me: (token: string) => request<UserOut>("/api/auth/me", {}, token),
 
-  updateMe: (token: string, fullName: string) =>
-    request<UserOut>("/api/auth/me", { method: "PATCH", body: JSON.stringify({ full_name: fullName }) }, token),
+  updateMe: (token: string, payload: { full_name?: string; default_translate_language?: string }) =>
+    request<UserOut>("/api/auth/me", { method: "PATCH", body: JSON.stringify(payload) }, token),
 
   dashboardSummary: (token: string) => request<DashboardSummary>("/api/dashboard/summary", {}, token),
 
@@ -296,6 +369,34 @@ export const api = {
       token,
     ),
 
+  getMyTeam: (token: string) => request<TeamOut | null>("/api/team", {}, token),
+
+  createTeam: (token: string, name: string) =>
+    request<TeamOut>("/api/team", { method: "POST", body: JSON.stringify({ name }) }, token),
+
+  inviteTeamMember: (token: string, email: string, role: "editor" | "viewer") =>
+    request<InviteSentOut>("/api/team/invite", { method: "POST", body: JSON.stringify({ email, role }) }, token),
+
+  previewInvitation: (invitationToken: string) =>
+    request<InvitationPreviewOut>(`/api/team/invitations/${invitationToken}`),
+
+  acceptInvitation: (token: string, invitationToken: string) =>
+    request<TeamOut>(`/api/team/invitations/${invitationToken}/accept`, { method: "POST" }, token),
+
+  updateTeamMemberRole: (token: string, userId: number, role: "editor" | "viewer") =>
+    request<TeamOut>(
+      `/api/team/members/${userId}`,
+      { method: "PATCH", body: JSON.stringify({ role }) },
+      token,
+    ),
+
+  removeTeamMember: (token: string, userId: number) =>
+    request<TeamOut>(`/api/team/members/${userId}`, { method: "DELETE" }, token),
+
+  deleteTeam: (token: string) => request<void>("/api/team", { method: "DELETE" }, token),
+
+  leaveTeam: (token: string) => request<void>("/api/team/leave", { method: "POST" }, token),
+
   shareDocument: (token: string, documentId: number) =>
     request<{ share_token: string }>(`/api/documents/${documentId}/share`, { method: "POST" }, token),
 
@@ -307,8 +408,22 @@ export const api = {
       `/api/public/documents/${shareToken}`,
     ),
 
-  humanize: (token: string, text: string) =>
-    request<HumanizeResponse>("/api/humanize", { method: "POST", body: JSON.stringify({ text }) }, token),
+  humanize: (
+    token: string,
+    text: string,
+    options?: { intensity?: "light" | "moderate" | "deep"; tone?: "professional" | "casual" | "academic" | null },
+  ) =>
+    request<HumanizeResponse>(
+      "/api/humanize",
+      { method: "POST", body: JSON.stringify({ text, intensity: options?.intensity, tone: options?.tone }) },
+      token,
+    ),
+
+  listHumanizeHistory: (token: string) =>
+    request<HumanizeHistoryOut[]>("/api/humanize/history", {}, token),
+
+  deleteHumanizeHistory: (token: string, id: number) =>
+    request<void>(`/api/humanize/history/${id}`, { method: "DELETE" }, token),
 
   detect: (token: string, text: string) =>
     request<DetectResponse>("/api/detect", { method: "POST", body: JSON.stringify({ text }) }, token),
@@ -319,12 +434,21 @@ export const api = {
 
   analyticsSummary: (token: string) => request<AnalyticsSummary>("/api/analytics/summary", {}, token),
 
+  analyticsTimeseries: (token: string, granularity: Granularity) =>
+    request<TimeseriesResponse>(`/api/analytics/timeseries?granularity=${granularity}`, {}, token),
+
   listKnowledgeSources: (token: string) => request<KnowledgeSource[]>("/api/knowledge/sources", {}, token),
 
   uploadKnowledgeSource: (token: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
     return uploadFile<KnowledgeSource>("/api/knowledge/sources", formData, token);
+  },
+
+  extractTextFromFile: (token: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return uploadFile<{ text: string; status: string }>("/api/utils/extract-text", formData, token);
   },
 
   updateKnowledgeSource: (

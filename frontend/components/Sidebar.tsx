@@ -68,7 +68,7 @@ function NavLink({
             active ? "bg-white/15 text-white/80" : "bg-paper-sunken text-ink-faint"
           }`}
         >
-          Soon
+
         </span>
       )}
     </Link>

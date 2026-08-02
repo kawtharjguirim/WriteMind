@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ApiError, api, AssistAction } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 
 const ACTIONS: { action: AssistAction; label: string; icon: LucideIcon }[] = [
   { action: "continue", label: "Continue writing", icon: ArrowRightCircle },
@@ -60,7 +61,8 @@ export function AiAssistPanel({ editor, token, selectedText }: AiAssistPanelProp
   const [runningAction, setRunningAction] = useState<AssistAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<{ label: string } | null>(null);
-  const [targetLanguage, setTargetLanguage] = useState(LANGUAGES[0]);
+  const { user } = useAuth();
+  const [targetLanguage, setTargetLanguage] = useState(user?.default_translate_language ?? LANGUAGES[0]);
 
   const applyResult = (result: string, hasSelection: boolean, from: number, to: number, action: AssistAction) => {
     if (!editor) return;

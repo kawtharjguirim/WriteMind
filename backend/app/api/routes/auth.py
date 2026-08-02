@@ -54,7 +54,10 @@ def update_current_user(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    current_user.full_name = payload.full_name
+    if payload.full_name is not None:
+        current_user.full_name = payload.full_name
+    if payload.default_translate_language is not None:
+        current_user.default_translate_language = payload.default_translate_language
     db.commit()
     db.refresh(current_user)
     return current_user

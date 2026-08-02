@@ -2,9 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Jetons de couleur reels (light + dark), tires des memes valeurs hex
+   documentees dans la palette du projet. Tailwind reference ces
+   variables (voir tailwind.config.ts) plutot que des hex fixes, ce qui
+   fait qu'ajouter la classe .dark sur <html> retheme TOUTE l'app d'un
+   coup, sans toucher chaque composant individuellement. */
+:root {
+  --color-paper: 255 255 255;
+  --color-paper-sunken: 240 250 246;
+  --color-ink: 14 21 18;
+  --color-ink-soft: 62 74 69;
+  --color-ink-faint: 124 141 134;
+  --color-line: 220 239 231;
+  --color-line-strong: 195 228 214;
+}
+
+.dark {
+  --color-paper: 14 21 18;
+  --color-paper-sunken: 19 28 24;
+  --color-ink: 240 250 246;
+  --color-ink-soft: 185 204 196;
+  --color-ink-faint: 110 129 121;
+  --color-line: 31 46 39;
+  --color-line-strong: 44 63 54;
+}
+
 @layer base {
   body {
-    @apply bg-paper text-ink font-body antialiased;
+    @apply bg-paper text-ink font-body antialiased transition-colors duration-150;
   }
   h1,
   h2,
@@ -26,6 +51,45 @@
 ::selection {
   background: #00d9a3;
   color: #0e1512;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s ease both;
+}
+
+@keyframes flag-pop-in {
+  from {
+    opacity: 0;
+    background-color: transparent;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-flag-pop-in {
+  animation: flag-pop-in 0.4s ease both;
+}
+
+@keyframes scan-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+.animate-scan-sweep {
+  animation: scan-sweep 1.3s ease-in-out infinite;
 }
 
 /* Contenu genere par Tiptap (RichTextEditor.tsx) */

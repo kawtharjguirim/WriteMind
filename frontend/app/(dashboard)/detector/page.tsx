@@ -2,11 +2,18 @@
 
 import { useState } from "react";
 import { MetricRow } from "@/components/MetricRow";
+import { MetricsRadar } from "@/components/MetricsRadar";
 import { ScoreGauge } from "@/components/ScoreGauge";
-import { api, DetectResponse } from "@/lib/api";
+import { SentenceRhythm } from "@/components/SentenceRhythm";
+import { ApiError, api, DetectResponse } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 const PLACEHOLDER = "Paste a document or paragraph here to check how likely it is to be AI-generated.";
+
+const SEVERITY_TOOLTIP: Record<"high" | "medium", string> = {
+  high: "High confidence: long sentence + generic AI phrasing",
+  medium: "Worth a look: unusually long sentence or a common AI cliché",
+};
 
 function renderFlaggedText(text: string, flags: DetectResponse["flags"]) {
   if (flags.length === 0) return <p className="font-display text-[16px] leading-[1.9]">{text}</p>;
@@ -23,24 +30,29 @@ function renderFlaggedText(text: string, flags: DetectResponse["flags"]) {
   }
   if (remaining) parts.push({ text: remaining });
 
+  let flagIndex = 0;
+
   return (
     <p className="font-display text-[16px] leading-[1.9]">
-      {parts.map((part, i) =>
-        part.severity ? (
+      {parts.map((part, i) => {
+        if (!part.severity) return <span key={i}>{part.text}</span>;
+        const delay = flagIndex * 120;
+        flagIndex += 1;
+        return (
           <span
             key={i}
-            className={
+            title={SEVERITY_TOOLTIP[part.severity]}
+            className={`animate-flag-pop-in relative cursor-help rounded-[3px] px-0.5 transition-colors hover:brightness-95 ${
               part.severity === "high"
-                ? "rounded-[3px] bg-flag-tint px-0.5 [border-bottom:2px_solid_#FF4438]"
-                : "rounded-[3px] bg-diamond-tint px-0.5 [border-bottom:2px_solid_#00A87D]"
-            }
+                ? "bg-flag-tint [border-bottom:2px_solid_#FF4438]"
+                : "bg-diamond-tint [border-bottom:2px_solid_#00A87D]"
+            }`}
+            style={{ animationDelay: `${delay}ms` }}
           >
             {part.text}
           </span>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
-      )}
+        );
+      })}
     </p>
   );
 }
@@ -59,8 +71,14 @@ export default function DetectorPage() {
     try {
       const res = await api.detect(token, input);
       setResult(res);
-    } catch {
-      setError("Couldn't analyze this text. Try again in a moment.");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 400) {
+        setError("This requires a Groq API key configured on the backend — there's no lower-quality local fallback for this feature by design.");
+      } else if (err instanceof ApiError && err.status === 502) {
+        setError(`Groq call failed: ${err.message}`);
+      } else {
+        setError("Couldn't analyze this text. Try again in a moment.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -76,28 +94,41 @@ export default function DetectorPage() {
       </header>
 
       <div className="mx-auto max-w-[1220px] p-7">
-        <div className="mb-5 rounded-l border border-line bg-white p-6 shadow-sm">
+        <div className="relative mb-5 overflow-hidden rounded-l border border-line bg-white p-6 shadow-sm">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={PLACEHOLDER}
             rows={5}
-            className="w-full resize-none rounded-m border border-line-strong p-3 text-[14px] outline-none focus:border-diamond-deep"
+            disabled={isLoading}
+            className="w-full resize-none rounded-m border border-line-strong p-3 text-[14px] outline-none transition-colors focus:border-diamond-deep disabled:bg-paper-sunken"
           />
+          {isLoading && (
+            <div className="pointer-events-none absolute inset-x-6 top-6 h-[calc(100%-104px)] overflow-hidden rounded-m">
+              <div className="animate-scan-sweep h-full w-1/3 bg-gradient-to-r from-transparent via-diamond/25 to-transparent" />
+            </div>
+          )}
           <div className="mt-3 flex items-center justify-between">
             {error && <p className="text-[13px] text-flag">{error}</p>}
             <button
               onClick={handleDetect}
               disabled={isLoading || !input.trim()}
-              className="ml-auto rounded-m bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="ml-auto rounded-m bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-transform disabled:opacity-50 active:scale-[0.97]"
             >
-              {isLoading ? "Analyzing…" : "Analyze this text"}
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                  Analyzing…
+                </span>
+              ) : (
+                "Analyze this text"
+              )}
             </button>
           </div>
         </div>
 
         {result && (
-          <div className="grid grid-cols-[2fr_1fr] gap-5">
+          <div key={JSON.stringify(result)} className="animate-fade-in-up grid grid-cols-[2fr_1fr] gap-5">
             <div className="rounded-l border border-line bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-line px-5 py-4">
                 <h3 className="text-[15px] font-semibold">Analyzed text</h3>
@@ -106,6 +137,11 @@ export default function DetectorPage() {
                 </span>
               </div>
               <div className="p-6">{renderFlaggedText(input, result.flags)}</div>
+              {result.flags.length > 0 && (
+                <p className="border-t border-line px-6 py-3 font-mono text-[11px] text-ink-faint">
+                  Hover a highlighted passage to see why it was flagged.
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-4">
@@ -119,6 +155,11 @@ export default function DetectorPage() {
                 <div className="border-b border-line px-5 py-4">
                   <h3 className="text-[15px] font-semibold">Explanatory report</h3>
                 </div>
+                <MetricsRadar
+                  burstiness={result.metrics.burstiness}
+                  vocabularyRichness={result.metrics.vocabulary_richness}
+                  repetitionScore={result.metrics.repetition_score}
+                />
                 <div className="px-5 py-1.5">
                   <MetricRow label="Burstiness (variation)" value={result.metrics.burstiness} />
                   <MetricRow label="Vocabulary richness" value={result.metrics.vocabulary_richness} />
@@ -130,6 +171,12 @@ export default function DetectorPage() {
                 </p>
               </div>
             </div>
+          </div>
+        )}
+
+        {result && (
+          <div className="mt-5">
+            <SentenceRhythm text={input} flags={result.flags} />
           </div>
         )}
       </div>

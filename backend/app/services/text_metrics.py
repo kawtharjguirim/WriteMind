@@ -66,3 +66,54 @@ def compute_metrics(text: str) -> TextMetrics:
         repetition_score=round(repetition_score, 1),
         avg_sentence_length=round(avg_len, 1),
     )
+
+
+@dataclass
+class Readability:
+    flesch_reading_ease: float  # 0-100, plus haut = plus facile a lire
+    grade_level: float  # niveau scolaire US approximatif (ex: 8.0 = 8eme annee)
+
+
+def _count_syllables(word: str) -> int:
+    """Heuristique standard de comptage de syllabes par groupes de voyelles
+    (celle utilisee par la plupart des bibliotheques de lisibilite en
+    l'absence d'un dictionnaire phonetique complet)."""
+    word = word.lower().strip()
+    if not word:
+        return 0
+    vowels = "aeiouy"
+    count = 0
+    prev_was_vowel = False
+    for char in word:
+        is_vowel = char in vowels
+        if is_vowel and not prev_was_vowel:
+            count += 1
+        prev_was_vowel = is_vowel
+    if word.endswith("e") and count > 1:
+        count -= 1
+    return max(1, count)
+
+
+def compute_readability(text: str) -> Readability:
+    """Formule de Flesch-Kincaid standard (pas une approximation maison):
+    https://en.wikipedia.org/wiki/Flesch%E2%80%93Kincaid_readability_tests
+    Reading ease: 206.835 - 1.015*(mots/phrases) - 84.6*(syllabes/mots)
+    Grade level:  0.39*(mots/phrases) + 11.8*(syllabes/mots) - 15.59
+    """
+    sentences = split_sentences(text)
+    words = re.findall(r"[a-zA-Z']+", text)
+
+    if not sentences or not words:
+        return Readability(flesch_reading_ease=0, grade_level=0)
+
+    total_syllables = sum(_count_syllables(w) for w in words)
+    words_per_sentence = len(words) / len(sentences)
+    syllables_per_word = total_syllables / len(words)
+
+    ease = 206.835 - 1.015 * words_per_sentence - 84.6 * syllables_per_word
+    grade = 0.39 * words_per_sentence + 11.8 * syllables_per_word - 15.59
+
+    return Readability(
+        flesch_reading_ease=round(max(0, min(100, ease)), 1),
+        grade_level=round(max(0, grade), 1),
+    )

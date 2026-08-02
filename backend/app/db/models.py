@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
@@ -18,6 +19,14 @@ class User(Base):
     oauth_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Seule "preference IA" reellement branchee pour l'instant: la langue
+    # par defaut du selecteur de traduction dans l'assistant de l'editeur.
+    # Les autres bascules qu'on voit parfois dans des maquettes ("fact-
+    # checking continu", "profil de style automatique"...) ne sont pas
+    # ajoutees ici car les fonctionnalites sous-jacentes n'existent pas
+    # encore — un bouton qui ne changerait rien serait trompeur.
+    default_translate_language: Mapped[str] = mapped_column(String(50), default="French")
 
     documents: Mapped[list["Document"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     activities: Mapped[list["Activity"]] = relationship(back_populates="actor", cascade="all, delete-orphan")
@@ -127,3 +136,92 @@ class UserTemplate(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     owner: Mapped["User"] = relationship()
+
+
+class Team(Base):
+    """Un espace de travail partage entre plusieurs utilisateurs.
+    Volontairement simple pour l'instant: un utilisateur ne peut appartenir
+    qu'a une seule equipe a la fois (pas de multi-organisation)."""
+
+    __tablename__ = "teams"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    memberships: Mapped[list["TeamMembership"]] = relationship(
+        back_populates="team", cascade="all, delete-orphan"
+    )
+
+
+class TeamMembership(Base):
+    """L'appartenance d'un utilisateur a une equipe, avec son role."""
+
+    __tablename__ = "team_memberships"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, unique=True)
+    role: Mapped[str] = mapped_column(String(50), default="editor")  # owner | editor | viewer
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    team: Mapped["Team"] = relationship(back_populates="memberships")
+    user: Mapped["User"] = relationship()
+
+
+class TeamInvitation(Base):
+    """Une invitation en attente, envoyee par email avec un lien unique.
+    Existe independamment de l'existence d'un compte pour cet email —
+    l'invite peut s'inscrire APRES avoir recu l'invitation."""
+
+    __tablename__ = "team_invitations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(50), default="editor")
+    token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    invited_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    team: Mapped["Team"] = relationship()
+
+
+class HumanizeHistoryEntry(Base):
+    """Une passe d'humanisation sauvegardee, pour pouvoir la revoir ou la
+    reutiliser plus tard sans avoir a retaper le texte original."""
+
+    __tablename__ = "humanize_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False)
+    humanized_text: Mapped[str] = mapped_column(Text, nullable=False)
+    score_before: Mapped[int] = mapped_column(Integer, default=0)
+    score_after: Mapped[int] = mapped_column(Integer, default=0)
+    intensity: Mapped[str] = mapped_column(String(20), default="moderate")
+    tone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    metrics_before_json: Mapped[str] = mapped_column(Text, default="{}")
+    metrics_after_json: Mapped[str] = mapped_column(Text, default="{}")
+    readability_before_json: Mapped[str] = mapped_column(Text, default="{}")
+    readability_after_json: Mapped[str] = mapped_column(Text, default="{}")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def metrics_before(self) -> dict:
+        return json.loads(self.metrics_before_json or "{}")
+
+    @property
+    def metrics_after(self) -> dict:
+        return json.loads(self.metrics_after_json or "{}")
+
+    @property
+    def readability_before(self) -> dict:
+        return json.loads(self.readability_before_json or "{}")
+
+    @property
+    def readability_after(self) -> dict:
+        return json.loads(self.readability_after_json or "{}")

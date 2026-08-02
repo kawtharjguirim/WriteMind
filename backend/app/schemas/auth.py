@@ -24,9 +24,11 @@ class UserOut(BaseModel):
     plan: str
     avatar_url: str | None = None
     oauth_provider: str | None = None
+    default_translate_language: str = "French"
 
     model_config = {"from_attributes": True}
 
 
 class UserUpdate(BaseModel):
-    full_name: str = Field(min_length=1, max_length=255)
+    full_name: str | None = Field(default=None, min_length=1, max_length=255)
+    default_translate_language: str | None = Field(default=None, max_length=50)

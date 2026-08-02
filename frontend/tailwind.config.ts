@@ -6,13 +6,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: "#FFFFFF",
-        "paper-sunken": "#F0FAF6",
-        ink: "#0E1512",
-        "ink-soft": "#3E4A45",
-        "ink-faint": "#7C8D86",
-        line: "#DCEFE7",
-        "line-strong": "#C3E4D6",
+        paper: "rgb(var(--color-paper) / <alpha-value>)",
+        "paper-sunken": "rgb(var(--color-paper-sunken) / <alpha-value>)",
+        ink: "rgb(var(--color-ink) / <alpha-value>)",
+        "ink-soft": "rgb(var(--color-ink-soft) / <alpha-value>)",
+        "ink-faint": "rgb(var(--color-ink-faint) / <alpha-value>)",
+        line: "rgb(var(--color-line) / <alpha-value>)",
+        "line-strong": "rgb(var(--color-line-strong) / <alpha-value>)",
         diamond: {
           DEFAULT: "#00D9A3",
           deep: "#00A87D",
