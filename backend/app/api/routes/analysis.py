@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.database import get_db
-from app.db.models import HumanizeHistoryEntry, User
+from app.db.models import DetectHistoryEntry, HumanizeHistoryEntry, User
 from app.schemas.analysis import (
+    DetectHistoryOut,
     DetectResponse,
     HumanizeHistoryOut,
     HumanizeRequest,
@@ -83,7 +84,6 @@ def humanize_text(
                 metrics_after_json=json.dumps(metrics_after),
                 readability_before_json=json.dumps(readability_before),
                 readability_after_json=json.dumps(readability_after),
-                summary=result.summary,
             )
         )
         db.commit()
@@ -99,7 +99,6 @@ def humanize_text(
         metrics_after=metrics_after,
         readability_before=readability_before,
         readability_after=readability_after,
-        summary=result.summary,
         powered_by=result.powered_by,
     )
 
@@ -139,6 +138,7 @@ def delete_humanize_history_entry(
 def detect_text(
     payload: TextAnalysisRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     if not llm.is_configured():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=NO_GROQ_DETAIL)
@@ -154,10 +154,61 @@ def detect_text(
             detail="Groq returned a response that couldn't be parsed. Try again.",
         )
 
+    flags = [{"text": f.text, "severity": f.severity} for f in result.flags]
+    metrics = asdict(result.metrics)
+
+    # Sauvegarde automatique dans l'historique, best-effort — une erreur
+    # d'ecriture ne doit pas faire echouer la requete pour l'utilisateur.
+    try:
+        db.add(
+            DetectHistoryEntry(
+                owner_id=current_user.id,
+                text=payload.text,
+                human_score=result.human_score,
+                ai_probability=result.ai_probability,
+                flags_json=json.dumps(flags),
+                metrics_json=json.dumps(metrics),
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+
     return DetectResponse(
         human_score=result.human_score,
         ai_probability=result.ai_probability,
-        flags=[{"text": f.text, "severity": f.severity} for f in result.flags],
-        metrics=asdict(result.metrics),
+        flags=flags,
+        metrics=metrics,
         powered_by=result.powered_by,
     )
+
+
+@router.get("/detect/history", response_model=list[DetectHistoryOut])
+def list_detect_history(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(DetectHistoryEntry)
+        .filter(DetectHistoryEntry.owner_id == current_user.id)
+        .order_by(DetectHistoryEntry.created_at.desc())
+        .limit(50)
+        .all()
+    )
+
+
+@router.delete("/detect/history/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_detect_history_entry(
+    entry_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    entry = (
+        db.query(DetectHistoryEntry)
+        .filter(DetectHistoryEntry.id == entry_id, DetectHistoryEntry.owner_id == current_user.id)
+        .first()
+    )
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="History entry not found")
+    db.delete(entry)
+    db.commit()

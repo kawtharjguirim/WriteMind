@@ -30,6 +30,7 @@ class DetectResult:
     ai_probability: int
     flags: list[DetectFlag]
     metrics: TextMetrics
+    total_tokens: int = 0
     powered_by: str = "groq"
 
 
@@ -43,7 +44,7 @@ class HumanizeResult:
     metrics_after: TextMetrics
     readability_before: Readability
     readability_after: Readability
-    summary: str
+    total_tokens: int = 0
     powered_by: str = "groq"
 
 
@@ -65,50 +66,6 @@ def _parse_json_response(raw: str) -> dict:
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(json)?", "", cleaned).rsplit("```", 1)[0].strip()
     return json.loads(cleaned)
-
-
-GENERIC_SUMMARY = "The text was rewritten to sound more naturally human-written."
-
-
-def _parse_humanize_response(raw: str) -> tuple[str, str]:
-    """Format a delimiteurs plutot que du JSON strict: un long texte libre
-    genere par un LLM contient souvent des guillemets ou des retours a la
-    ligne non echappes qui cassent un json.loads() classique (c'est
-    exactement ce qui causait des 502 intermittents avec l'ancienne
-    version JSON). Des delimiteurs simples n'ont pas ce probleme, quel
-    que soit le contenu du texte reecrit.
-
-    IMPORTANT (constate en usage reel): certains modeles ignorent purement
-    et simplement la consigne de format et renvoient juste le texte
-    reecrit brut, sans aucun delimiteur. Plutot que de faire echouer toute
-    la requete pour ca — ce serait rejeter un resultat par ailleurs
-    parfaitement valide — on traite alors la reponse entiere comme le
-    texte reecrit, avec un resume generique honnete plutot qu'invente."""
-    cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = re.sub(r"^```\w*", "", cleaned).rsplit("```", 1)[0].strip()
-
-    match = re.search(
-        r"={2,}\s*REWRITTEN\s*={2,}\s*(.*?)\s*={2,}\s*SUMMARY\s*={2,}\s*(.*)",
-        cleaned,
-        re.DOTALL | re.IGNORECASE,
-    )
-    if not match:
-        if not cleaned:
-            raise llm.LLMError("empty response from model")
-        return cleaned, GENERIC_SUMMARY
-
-    rewritten = match.group(1).strip()
-    summary = match.group(2).strip()
-    # Au cas ou le modele ajoute du bavardage apres le resume malgre la
-    # consigne ("Hope that helps!"...), on coupe au premier saut de
-    # paragraphe plutot que de tout garder.
-    summary = summary.split("\n\n")[0].strip()
-    if not rewritten:
-        raise llm.LLMError("model response was missing the rewritten text")
-    if not summary:
-        summary = GENERIC_SUMMARY
-    return rewritten, summary
 
 
 INTENSITY_INSTRUCTIONS = {
@@ -156,22 +113,20 @@ class LLMAIProvider:
             "while strictly preserving the original meaning and every factual claim. "
             f"{intensity_instruction} "
             f"{tone_instruction} "
-            "Respond in EXACTLY this format and nothing else — no markdown, no extra "
-            "commentary before or after:\n"
-            "===REWRITTEN===\n"
-            "<the rewritten text, written once, start to finish, no quotation marks "
-            "around it, no repeated or duplicated sentences>\n"
-            "===SUMMARY===\n"
-            "<one short plain-language sentence describing what you actually changed "
-            "and why>"
+            "Respond with ONLY the rewritten text, written once, start to finish — "
+            "no preamble, no explanation, no quotation marks, no repeated or "
+            "duplicated sentences, no leftover sentence fragments before or after the "
+            "rewrite."
         )
-        raw = llm.complete(system, text)
-        humanized, summary = _parse_humanize_response(raw)
+        llm_result = llm.complete(system, text)
+        humanized = llm_result.text
+        if not humanized or not humanized.strip():
+            raise llm.LLMError("empty response from model")
+        humanized = humanized.strip()
 
         metrics_after = compute_metrics(humanized)
         readability_after = compute_readability(humanized)
-        score_after = max(score_before + 5, _score_from_metrics(metrics_after))
-        score_after = min(99, score_after)
+        score_after = _score_from_metrics(metrics_after)
 
         return HumanizeResult(
             original_text=text,
@@ -182,7 +137,7 @@ class LLMAIProvider:
             metrics_after=metrics_after,
             readability_before=readability_before,
             readability_after=readability_after,
-            summary=summary,
+            total_tokens=llm_result.total_tokens,
         )
 
     def detect(self, text: str) -> DetectResult:
@@ -198,8 +153,8 @@ class LLMAIProvider:
             "genuinely read as generic or formulaic; copy them exactly as they "
             "appear in the input so they can be matched back to it."
         )
-        raw = llm.complete(system, text)
-        data = _parse_json_response(raw)
+        llm_result = llm.complete(system, text)
+        data = _parse_json_response(llm_result.text)
         human_score = max(0, min(100, int(data["human_score"])))
         flags = [
             DetectFlag(text=f["text"], severity=f.get("severity", "medium"))
@@ -212,6 +167,7 @@ class LLMAIProvider:
             ai_probability=100 - human_score,
             flags=flags,
             metrics=metrics,
+            total_tokens=llm_result.total_tokens,
         )
 
 

@@ -179,7 +179,6 @@ export interface HumanizeResponse {
   metrics_after: TextMetrics;
   readability_before: ReadabilityOut;
   readability_after: ReadabilityOut;
-  summary: string;
   powered_by: "groq" | "heuristic";
 }
 
@@ -195,7 +194,6 @@ export interface HumanizeHistoryOut {
   metrics_after: TextMetrics;
   readability_before: ReadabilityOut;
   readability_after: ReadabilityOut;
-  summary: string;
   created_at: string;
 }
 
@@ -210,6 +208,16 @@ export interface DetectResponse {
   flags: DetectFlag[];
   metrics: TextMetrics;
   powered_by: "groq" | "heuristic";
+}
+
+export interface DetectHistoryOut {
+  id: number;
+  text: string;
+  human_score: number;
+  ai_probability: number;
+  flags: DetectFlag[];
+  metrics: TextMetrics;
+  created_at: string;
 }
 
 export interface KnowledgeSource {
@@ -277,6 +285,126 @@ export type AssistAction =
   | "casual_tone"
   | "academic_tone"
   | "translate";
+
+export interface PlanOut {
+  id: "free" | "pro" | "business" | "enterprise";
+  name: string;
+  tagline: string;
+  monthly_price_display: string;
+  yearly_price_display: string;
+  features: string[];
+  token_limit: number | null;
+  is_contact_sales: boolean;
+  highlighted: boolean;
+}
+
+export interface SubscriptionOut {
+  plan: PlanOut["id"];
+  billing_interval: "month" | "year" | null;
+  status: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  stripe_enabled: boolean;
+}
+
+export interface UsageOut {
+  plan: PlanOut["id"];
+  tokens_used: number;
+  token_limit: number | null;
+  resets_at: string | null;
+}
+
+export interface InvoiceOut {
+  id: string;
+  number: string | null;
+  status: string;
+  amount_due: number;
+  currency: string;
+  created: string;
+  hosted_invoice_url: string | null;
+  invoice_pdf: string | null;
+}
+
+export interface FeatureMatrixRow {
+  feature: string;
+  free: string | boolean;
+  pro: string | boolean;
+  business: string | boolean;
+  enterprise: string | boolean;
+}
+
+export type BlockType =
+  | "start"
+  | "writer"
+  | "knowledge_base"
+  | "web_search"
+  | "summarizer"
+  | "rewriter"
+  | "humanizer"
+  | "translator"
+  | "style_adapter"
+  | "reviewer"
+  | "citation_generator"
+  | "export";
+
+export interface BlockConfigField {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "select";
+  options?: string[];
+}
+
+export interface BlockDescriptor {
+  type: BlockType;
+  label: string;
+  description: string;
+  icon: string;
+  config_fields: BlockConfigField[];
+}
+
+export interface WorkflowNode {
+  id: string;
+  type?: string | null;
+  position?: { x: number; y: number } | null;
+  data: { blockType: BlockType; config: Record<string, string>; label?: string };
+}
+
+export interface WorkflowEdge {
+  id: string;
+  source: string;
+  target: string;
+}
+
+export interface WorkflowOut {
+  id: number;
+  name: string;
+  description: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkflowListItem {
+  id: number;
+  name: string;
+  description: string;
+  node_count: number;
+  updated_at: string;
+}
+
+export type RunStatus = "queued" | "running" | "completed" | "failed";
+
+export interface WorkflowRunOut {
+  id: number;
+  workflow_id: number;
+  status: RunStatus;
+  node_outputs: Record<string, string>;
+  final_output: string | null;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
 
 export const api = {
   register: (email: string, password: string, full_name: string) =>
@@ -428,6 +556,11 @@ export const api = {
   detect: (token: string, text: string) =>
     request<DetectResponse>("/api/detect", { method: "POST", body: JSON.stringify({ text }) }, token),
 
+  listDetectHistory: (token: string) => request<DetectHistoryOut[]>("/api/detect/history", {}, token),
+
+  deleteDetectHistory: (token: string, id: number) =>
+    request<void>(`/api/detect/history/${id}`, { method: "DELETE" }, token),
+
   oauthProviders: () => request<{ google: boolean; github: boolean }>("/api/auth/oauth/providers"),
 
   oauthLoginUrl: (provider: "google" | "github") => `${API_URL}/api/auth/oauth/${provider}/login`,
@@ -474,4 +607,60 @@ export const api = {
       { method: "POST", body: JSON.stringify({ action, text, target_language: targetLanguage }) },
       token,
     ),
+
+  billingPlans: () => request<PlanOut[]>("/api/billing/plans"),
+
+  billingFeatureMatrix: () => request<FeatureMatrixRow[]>("/api/billing/feature-matrix"),
+
+  billingSubscription: (token: string) => request<SubscriptionOut>("/api/billing/subscription", {}, token),
+
+  billingUsage: (token: string) => request<UsageOut>("/api/billing/usage", {}, token),
+
+  billingInvoices: (token: string) => request<InvoiceOut[]>("/api/billing/invoices", {}, token),
+
+  createCheckoutSession: (token: string, plan: "pro" | "business" | "enterprise", interval: "month" | "year") =>
+    request<{ url: string }>(
+      "/api/billing/checkout-session",
+      { method: "POST", body: JSON.stringify({ plan, interval }) },
+      token,
+    ),
+
+  createPortalSession: (token: string) =>
+    request<{ url: string }>("/api/billing/portal-session", { method: "POST" }, token),
+
+  workflowsEnabled: () => request<{ enabled: boolean; web_search_enabled: boolean }>("/api/workflows/enabled"),
+
+  listWorkflowBlocks: () => request<BlockDescriptor[]>("/api/workflows/blocks"),
+
+  listWorkflows: (token: string) => request<WorkflowListItem[]>("/api/workflows", {}, token),
+
+  createWorkflow: (
+    token: string,
+    payload: { name: string; description?: string; nodes: WorkflowNode[]; edges: WorkflowEdge[] },
+  ) => request<WorkflowOut>("/api/workflows", { method: "POST", body: JSON.stringify(payload) }, token),
+
+  getWorkflow: (token: string, id: number) => request<WorkflowOut>(`/api/workflows/${id}`, {}, token),
+
+  updateWorkflow: (
+    token: string,
+    id: number,
+    payload: Partial<{ name: string; description: string; nodes: WorkflowNode[]; edges: WorkflowEdge[] }>,
+  ) =>
+    request<WorkflowOut>(`/api/workflows/${id}`, { method: "PATCH", body: JSON.stringify(payload) }, token),
+
+  deleteWorkflow: (token: string, id: number) =>
+    request<void>(`/api/workflows/${id}`, { method: "DELETE" }, token),
+
+  runWorkflow: (token: string, id: number, inputText: string) =>
+    request<WorkflowRunOut>(
+      `/api/workflows/${id}/run`,
+      { method: "POST", body: JSON.stringify({ input_text: inputText }) },
+      token,
+    ),
+
+  getWorkflowRun: (token: string, runId: number) =>
+    request<WorkflowRunOut>(`/api/workflows/runs/${runId}`, {}, token),
+
+  listWorkflowRuns: (token: string, workflowId: number) =>
+    request<WorkflowRunOut[]>(`/api/workflows/${workflowId}/runs`, {}, token),
 };

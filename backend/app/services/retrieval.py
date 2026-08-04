@@ -205,15 +205,16 @@ def broad_context_chunks(
     ]
 
 
-def build_llm_answer(question: str, matches: list[ScoredChunk]) -> str:
+def build_llm_answer(question: str, matches: list[ScoredChunk]) -> "llm.LLMResult":
     """Utilise le LLM configure (Groq) pour rediger une vraie reponse a partir des passages
     retrouves. Leve llm.LLMError si la cle n'est pas configuree ou si
     l'appel echoue — l'appelant (routes/knowledge.py) retombe alors sur
-    `build_extractive_answer`."""
+    `build_extractive_answer`. Renvoie l'objet LLMResult complet (texte +
+    tokens consommes) pour que l'appelant puisse suivre le quota."""
     from app.services import llm  # import tardif pour eviter un cycle au chargement du module
 
     if not matches:
-        return build_extractive_answer(question, matches)
+        return llm.LLMResult(text=build_extractive_answer(question, matches), total_tokens=0)
 
     context = "\n\n---\n\n".join(
         f"[Source: {m.filename}]\n{m.content}" for m in matches

@@ -38,6 +38,18 @@ class DetectResponse(BaseModel):
     powered_by: str  # "groq" | "heuristic" — quel moteur a REELLEMENT repondu a cette requete
 
 
+class DetectHistoryOut(BaseModel):
+    id: int
+    text: str
+    human_score: int
+    ai_probability: int
+    flags: list[DetectFlagOut]
+    metrics: Metrics
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class HumanizeResponse(BaseModel):
     original_text: str
     humanized_text: str
@@ -47,7 +59,6 @@ class HumanizeResponse(BaseModel):
     metrics_after: Metrics
     readability_before: ReadabilityOut
     readability_after: ReadabilityOut
-    summary: str
     powered_by: str  # "groq" | "heuristic"
 
 
@@ -63,7 +74,6 @@ class HumanizeHistoryOut(BaseModel):
     metrics_after: Metrics
     readability_before: ReadabilityOut
     readability_after: ReadabilityOut
-    summary: str
     created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -1,20 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme-context";
-
-const LANGUAGES = [
-  "French",
-  "English",
-  "Spanish",
-  "Arabic",
-  "German",
-  "Portuguese",
-  "Italian",
-  "Chinese",
-  "Japanese",
-];
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
   return (
@@ -23,7 +11,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void 
       role="switch"
       aria-checked={checked}
       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-        checked ? "bg-diamond-deep" : "bg-line-strong"
+        checked ? "bg-diamond-deep" : "bg-toggle-off"
       }`}
     >
       <span
@@ -35,42 +23,44 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void 
   );
 }
 
+function Row({
+  label,
+  value,
+  control,
+}: {
+  label: string;
+  value?: string;
+  control?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between border-b border-line py-3.5 last:border-0">
+      <span className="text-[13.5px] text-ink-soft">{label}</span>
+      {control ?? <span className="text-[13.5px] text-ink-faint">{value}</span>}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { user, updateProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const [fullName, setFullName] = useState(user?.full_name ?? "");
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  const [language, setLanguage] = useState(user?.default_translate_language ?? "French");
-  const [isSavingLanguage, setIsSavingLanguage] = useState(false);
-  const [languageSavedAt, setLanguageSavedAt] = useState<number | null>(null);
+  // Ces preferences (2FA, suggestions IA) ne sont pas encore persistees cote
+  // backend (aucun champ correspondant sur UserOut) : etat local pour l'instant.
+  const [twoFactor, setTwoFactor] = useState(false);
+  const [applyStyleProfile, setApplyStyleProfile] = useState(true);
+  const [factChecking, setFactChecking] = useState(true);
+  const [continuousHumanization, setContinuousHumanization] = useState(false);
+  const [autoCitations, setAutoCitations] = useState(true);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!fullName.trim()) return;
-    setError(null);
-    setIsSaving(true);
-    try {
-      await updateProfile({ full_name: fullName.trim() });
-      setSavedAt(Date.now());
-    } catch {
-      setError("Couldn't save your changes. Try again.");
-    } finally {
-      setIsSaving(false);
-    }
+  const isGoogleLinked = user?.oauth_provider === "google";
+  const isGithubLinked = user?.oauth_provider === "github";
+
+  const handleLinkGoogle = async () => {
+    // TODO: brancher sur le flux OAuth Google reel une fois disponible ici.
   };
 
-  const handleLanguageChange = async (value: string) => {
-    setLanguage(value);
-    setIsSavingLanguage(true);
-    try {
-      await updateProfile({ default_translate_language: value });
-      setLanguageSavedAt(Date.now());
-    } finally {
-      setIsSavingLanguage(false);
-    }
+  const handleLinkGithub = async () => {
+    // TODO: brancher sur le flux OAuth GitHub reel une fois disponible ici.
   };
 
   return (
@@ -80,106 +70,53 @@ export default function SettingsPage() {
         <p className="font-mono text-[12.5px] text-ink-faint">Account, appearance, and AI preferences</p>
       </header>
 
-      <div className="mx-auto max-w-[640px] p-7">
-        <div className="mb-5 rounded-l border border-line bg-white p-6 shadow-sm">
-          <h3 className="mb-5 text-[15px] font-semibold">Profile</h3>
+      <div className="grid grid-cols-1 gap-5 p-7 lg:grid-cols-[1fr_1fr]">
+        <div className="rounded-l border border-line bg-paper p-6 shadow-sm">
+          <h3 className="mb-4 text-[15px] font-semibold">Profile</h3>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div>
-              <label htmlFor="fullName" className="mb-1 block text-[13px] font-medium text-ink-soft">
-                Full name
-              </label>
-              <input
-                id="fullName"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-m border border-line-strong px-3 py-2.5 text-[14px] outline-none focus:border-diamond-deep"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[13px] font-medium text-ink-soft">Email</label>
-              <input
-                value={user?.email ?? ""}
-                disabled
-                className="w-full rounded-m border border-line bg-paper-sunken px-3 py-2.5 text-[14px] text-ink-faint"
-              />
-            </div>
-
-            <div className="flex items-center justify-between border-t border-line pt-4">
-              <div>
-                <span className="text-[13px] font-medium text-ink-soft">Plan</span>
-                <p className="font-mono text-[12px] text-ink-faint capitalize">{user?.plan ?? "—"}</p>
-              </div>
-              <div className="text-right">
-                <span className="text-[13px] font-medium text-ink-soft">Sign-in method</span>
-                <p className="font-mono text-[12px] capitalize text-ink-faint">
-                  {user?.oauth_provider ?? "Email & password"}
-                </p>
-              </div>
-            </div>
-
-            {error && <p className="text-[13px] text-flag">{error}</p>}
-
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="rounded-m bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {isSaving ? "Saving…" : "Save changes"}
-              </button>
-              {savedAt && Date.now() - savedAt < 4000 && (
-                <span className="text-[12.5px] text-teal-deep">Saved</span>
-              )}
-            </div>
-          </form>
+          <Row label="Name" value={user?.full_name ?? "—"} />
+          <Row label="Email" value={user?.email ?? "—"} />
+          <Row
+            label="Two-factor authentication"
+            control={<Toggle checked={twoFactor} onChange={() => setTwoFactor((v) => !v)} />}
+          />
+          <Row
+            label="Log in Google"
+            control={<Toggle checked={isGoogleLinked} onChange={handleLinkGoogle} />}
+          />
+          <Row
+            label="Log in GitHub"
+            control={<Toggle checked={isGithubLinked} onChange={handleLinkGithub} />}
+          />
         </div>
 
-        <div className="mb-5 rounded-l border border-line bg-white p-6 shadow-sm">
-          <h3 className="mb-1 text-[15px] font-semibold">Appearance</h3>
-          <p className="mb-5 text-[12.5px] text-ink-faint">Applies across the whole app, saved on this device.</p>
+        <div className="rounded-l border border-line bg-paper p-6 shadow-sm">
+          <h3 className="mb-4 text-[15px] font-semibold">AI preferences</h3>
 
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[13px] font-medium text-ink-soft">Dark mode</span>
-              <p className="text-[12px] text-ink-faint">
-                {theme === "dark" ? "Currently on" : "Currently off"}
-              </p>
-            </div>
-            <Toggle checked={theme === "dark"} onChange={toggleTheme} />
-          </div>
-        </div>
+          <Row
+            label="Apply my style profile automatically"
+            control={<Toggle checked={applyStyleProfile} onChange={() => setApplyStyleProfile((v) => !v)} />}
+          />
+          <Row
+            label="Real-time fact-checking"
+            control={<Toggle checked={factChecking} onChange={() => setFactChecking((v) => !v)} />}
+          />
+          <Row
+            label="Continuous humanization suggestions"
+            control={
+              <Toggle checked={continuousHumanization} onChange={() => setContinuousHumanization((v) => !v)} />
+            }
+          />
+          <Row
+            label="Automatic citations from the knowledge base"
+            control={<Toggle checked={autoCitations} onChange={() => setAutoCitations((v) => !v)} />}
+          />
 
-        <div className="rounded-l border border-line bg-white p-6 shadow-sm">
-          <h3 className="mb-1 text-[15px] font-semibold">AI preferences</h3>
-          <p className="mb-5 text-[12.5px] text-ink-faint">
-            Only real, working preferences live here — nothing that just sits there without an effect.
-          </p>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[13px] font-medium text-ink-soft">Default translate language</span>
-              <p className="text-[12px] text-ink-faint">Pre-selected in the editor's Translate action</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={language}
-                onChange={(e) => handleLanguageChange(e.target.value)}
-                disabled={isSavingLanguage}
-                className="rounded-m border border-line-strong bg-white px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep disabled:opacity-50"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-              {languageSavedAt && Date.now() - languageSavedAt < 3000 && (
-                <span className="text-[12px] text-teal-deep">Saved</span>
-              )}
-            </div>
-          </div>
+          <h3 className="mb-1 mt-6 text-[15px] font-semibold">Appearance</h3>
+          <Row
+            label="Dark mode"
+            control={<Toggle checked={theme === "dark"} onChange={toggleTheme} />}
+          />
         </div>
       </div>
     </div>

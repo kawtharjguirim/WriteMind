@@ -1,6 +1,5 @@
-import type { Config } from "tailwindcss";
-
-const config: Config = {
+/** @type {import('tailwindcss').Config} */
+const config = {
   darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
@@ -27,6 +26,7 @@ const config: Config = {
           DEFAULT: "#FF4438",
           tint: "#FFE2DF",
         },
+        "toggle-off": "#8A9A93",
       },
       fontFamily: {
         display: ["var(--font-display)"],
@@ -44,4 +44,4 @@ const config: Config = {
   plugins: [],
 };
 
-export default config;
+module.exports = config;

@@ -11,6 +11,7 @@ import {
   Sparkles,
   Users,
   Wand2,
+  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: "/knowledge-base", label: "Knowledge Base", icon: Sparkles },
   { href: "/humanizer", label: "Humanizer", icon: Wand2 },
   { href: "/detector", label: "AI Detector", icon: ScanSearch },
+  { href: "/ai-studio", label: "AI Studio", icon: Workflow },
 ];
 
 // unbuilt: true -> page isn't built yet (still returns 404). Shown with a
@@ -31,11 +33,11 @@ const NAV_ITEMS = [
 const ORGANIZE_ITEMS = [
   { href: "/templates", label: "Templates", icon: FileText },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/team", label: "Team", icon: Users, unbuilt: true },
+  { href: "/team", label: "Team", icon: Users },
 ];
 
 const ACCOUNT_ITEMS = [
-  { href: "/billing", label: "Billing", icon: CreditCard, unbuilt: true },
+  { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -68,7 +70,7 @@ function NavLink({
             active ? "bg-white/15 text-white/80" : "bg-paper-sunken text-ink-faint"
           }`}
         >
-
+          Soon
         </span>
       )}
     </Link>

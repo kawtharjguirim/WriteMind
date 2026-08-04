@@ -46,6 +46,49 @@ class Settings(BaseSettings):
     smtp_from_name: str = "WriteMind AI"
     smtp_use_tls: bool = True
 
+    # --- Stripe --------------------------------------------------------
+    # Cles du Dashboard Stripe (mode test tant que tu developpes).
+    stripe_secret_key: str = ""
+    stripe_publishable_key: str = ""
+    # Signature du endpoint webhook (Dashboard > Developers > Webhooks, ou
+    # affichee par `stripe listen` en local).
+    stripe_webhook_secret: str = ""
+    # Un Price ID Stripe par plan payant x cadence. Cree les produits/prix
+    # dans le Dashboard Stripe puis colle leurs IDs ici (ex: price_1Nx...).
+    stripe_price_pro_monthly: str = ""
+    stripe_price_pro_yearly: str = ""
+    stripe_price_business_monthly: str = ""
+    stripe_price_business_yearly: str = ""
+    stripe_price_enterprise_monthly: str = ""
+    stripe_price_enterprise_yearly: str = ""
+    # Adresse de contact affichee sur le plan Enterprise (pas de Checkout,
+    # ce plan se negocie hors Stripe).
+    sales_contact_email: str = "sales@writemind.ai"
+
+    # --- AI Studio: Celery + Redis + LangGraph orchestration -----------
+    # Broker/backend Redis pour Celery. Le worker (voir app/worker.py) doit
+    # tourner comme un processus separe: `celery -A app.celery_app worker
+    # --loglevel=info`. Sans Redis qui tourne, /api/workflows/*/run accepte
+    # toujours la requete mais le run reste bloque en "queued" — voir
+    # workflows_enabled ci-dessous pour l'exposer clairement au frontend.
+    redis_url: str = "redis://localhost:6379/0"
+    # Cle Tavily pour le bloc "Web Search". Optionnelle: sans elle, ce bloc
+    # renvoie une erreur claire au lieu d'un resultat vide silencieux (meme
+    # philosophie que groq_api_key ailleurs dans ce fichier).
+    tavily_api_key: str = ""
+
+    @property
+    def workflows_enabled(self) -> bool:
+        """True des que Redis est configure. N'atteste PAS qu'un worker
+        Celery tourne reellement — juste que ce n'est pas l'URL par defaut
+        non-configuree. Le frontend l'utilise pour afficher un avertissement
+        plutot que de laisser les runs rester bloques sans explication."""
+        return bool(self.redis_url)
+
+    @property
+    def web_search_enabled(self) -> bool:
+        return bool(self.tavily_api_key)
+
     # extra="ignore": une variable presente dans .env mais pas declaree
     # ci-dessus est simplement ignoree au lieu de faire planter l'app au
     # demarrage. Utile si tu ajoutes des variables experimentales sans
@@ -71,6 +114,10 @@ class Settings(BaseSettings):
     @property
     def email_enabled(self) -> bool:
         return bool(self.smtp_host and self.smtp_from_email)
+
+    @property
+    def stripe_enabled(self) -> bool:
+        return bool(self.stripe_secret_key and self.stripe_webhook_secret)
 
 
 @lru_cache

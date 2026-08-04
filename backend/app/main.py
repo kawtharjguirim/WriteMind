@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import analysis, analytics, assist, auth, dashboard, documents, knowledge, oauth, public, team, templates, utils
+from app.api.routes import analysis, analytics, assist, auth, billing, dashboard, documents, knowledge, oauth, public, team, templates, utils, workflows
 from app.core.config import get_settings
 from app.db.database import Base, engine
 
@@ -22,6 +22,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(oauth.router)
+app.include_router(billing.router)
 app.include_router(dashboard.router)
 app.include_router(documents.router)
 app.include_router(analysis.router)
@@ -32,6 +33,7 @@ app.include_router(public.router)
 app.include_router(templates.router)
 app.include_router(team.router)
 app.include_router(utils.router)
+app.include_router(workflows.router)
 
 
 @app.get("/api/health", tags=["health"])

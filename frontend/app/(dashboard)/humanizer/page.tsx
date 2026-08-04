@@ -42,33 +42,6 @@ const TONES: { value: Tone | ""; label: string }[] = [
   { value: "academic", label: "Academic" },
 ];
 
-function DeltaBadge({ before, after }: { before: number; after: number }) {
-  const delta = after - before;
-  const [animated, setAnimated] = useState(0);
-  const frameRef = useRef<number>();
-
-  useEffect(() => {
-    const start = performance.now();
-    const duration = 800;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      setAnimated(Math.round(delta * (1 - Math.pow(1 - progress, 3))));
-      if (progress < 1) frameRef.current = requestAnimationFrame(tick);
-    };
-    frameRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (frameRef.current) cancelAnimationFrame(frameRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [delta]);
-
-  if (delta <= 0) return null;
-  return (
-    <span className="animate-fade-in-up inline-flex items-center gap-1 rounded-full bg-teal-tint px-3 py-1.5 font-mono text-[12px] font-semibold text-teal-deep">
-      ▲ +{animated} points
-    </span>
-  );
-}
 
 /** Copier + exporter (txt/md/pdf) le texte humanise. Le texte est brut
  * (pas du HTML comme dans l'editeur), donc on l'enveloppe en <p> via
@@ -275,7 +248,6 @@ export default function HumanizerPage() {
       metrics_after: entry.metrics_after,
       readability_before: entry.readability_before,
       readability_after: entry.readability_after,
-      summary: entry.summary,
       powered_by: "groq",
     });
     setShowHistory(false);
@@ -475,7 +447,6 @@ export default function HumanizerPage() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
                   <h3 className="text-[15px] font-semibold">Before / after</h3>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <DeltaBadge before={result.score_before} after={result.score_after} />
                     <button
                       onClick={handleRegenerate}
                       disabled={isLoading}
@@ -495,9 +466,6 @@ export default function HumanizerPage() {
                     <CopyExportMenu title={uploadedName ?? "Humanized text"} text={result.humanized_text} />
                   </div>
                 </div>
-                <p className="mb-4 rounded-m border-l-[3px] border-diamond-deep bg-diamond-tint px-3.5 py-2.5 text-[13px] italic leading-snug text-ink-soft">
-                  “{result.summary}”
-                </p>
                 <TextDiff original={result.original_text} humanized={result.humanized_text} />
               </div>
 
