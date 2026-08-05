@@ -11,9 +11,11 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.data.plans import TOKEN_LIMITS
 from app.db.models import User
 
+settings = get_settings()
 USAGE_WINDOW_DAYS = 30
 
 
@@ -36,6 +38,8 @@ def has_quota(db: Session, user: User) -> bool:
     """Version non-bloquante de check_quota, pour les endpoints qui ont un
     repli non-IA honnete (ex: /api/knowledge/ask retombe sur une reponse
     extractive) plutot que de faire echouer la requete avec un 402."""
+    if settings.dev_bypass_token_quota:
+        return True
     _ensure_fresh_period(user)
     db.commit()
     limit = get_limit(user.plan)
@@ -45,6 +49,8 @@ def has_quota(db: Session, user: User) -> bool:
 def check_quota(db: Session, user: User) -> None:
     """A appeler AVANT un appel IA couteux. Leve 402 si le quota du plan
     est deja atteint — pas d'appel Groq gaspille pour un quota deja plein."""
+    if settings.dev_bypass_token_quota:
+        return
     _ensure_fresh_period(user)
     db.commit()
 
@@ -61,7 +67,9 @@ def check_quota(db: Session, user: User) -> None:
 
 def record_usage(db: Session, user: User, tokens: int) -> None:
     """A appeler APRES un appel IA reussi, avec le total_tokens renvoye par
-    Groq (voir app/services/llm.py: LLMResult.total_tokens)."""
+    Groq (voir app/services/llm.py: LLMResult.total_tokens). Compte toujours
+    les tokens meme avec dev_bypass_token_quota actif, pour que la jauge sur
+    /billing reste realiste pendant les tests."""
     if tokens <= 0:
         return
     _ensure_fresh_period(user)

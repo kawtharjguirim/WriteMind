@@ -6,16 +6,19 @@ import {
   CheckCircle2,
   ChevronLeft,
   Download,
+  Eraser,
   FileText,
   Globe,
   Languages,
   Loader2,
+  type LucideIcon,
   Palette,
   PenLine,
   Play,
   Repeat,
   Sparkles,
   Trash2,
+  Upload,
   Wand2,
   X,
 } from "lucide-react";
@@ -27,6 +30,9 @@ import ReactFlow, {
   Background,
   Connection,
   Controls,
+  type EdgeProps,
+  EdgeLabelRenderer,
+  getBezierPath,
   Handle,
   MiniMap,
   Node,
@@ -38,6 +44,7 @@ import ReactFlow, {
   useReactFlow,
 } from "reactflow";
 import "reactflow/dist/style.css";
+import { jsPDF } from "jspdf";
 import {
   api,
   BlockDescriptor,
@@ -48,7 +55,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-const ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+const ICONS: Record<string, LucideIcon> = {
   Play,
   PenLine,
   Sparkles,
@@ -103,6 +110,92 @@ function BlockNode({ data, selected }: NodeProps<NodeData>) {
 
 const nodeTypes = { block: BlockNode };
 
+// --- Custom edge: bouton "x" au milieu du trait, visible au survol, pour
+// supprimer une connexion sans avoir a la selectionner puis appuyer sur
+// Suppr — plus decouvrable, sert de "gomme" pour les fleches.
+function DeletableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, style }: EdgeProps) {
+  const { setEdges } = useReactFlow();
+  const [edgePath, labelX, labelY] = getBezierPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+  });
+
+  return (
+    <>
+      <path id={id} className="react-flow__edge-path" d={edgePath} markerEnd={markerEnd} style={style} />
+      <EdgeLabelRenderer>
+        <button
+          onClick={() => setEdges((eds) => eds.filter((e) => e.id !== id))}
+          className="edge-delete-btn nodrag nopan absolute flex h-5 w-5 items-center justify-center rounded-full border border-line-strong bg-paper text-ink-faint shadow-sm transition-colors hover:border-flag hover:text-flag"
+          style={{
+            transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+            pointerEvents: "all",
+          }}
+          aria-label="Delete connection"
+        >
+          <X size={11} />
+        </button>
+      </EdgeLabelRenderer>
+    </>
+  );
+}
+
+const edgeTypes = { deletable: DeletableEdge };
+
+type DownloadFormat = "markdown" | "plain_text" | "pdf";
+
+// Le bloc Export ne produit pour l'instant qu'une ligne de statut dans
+// node_outputs ("Exported as markdown") — le vrai fichier telechargeable
+// est genere ici, cote client, a partir du texte final. `format` vient du
+// menu affiche a cote du bouton Download (voir plus bas), pas seulement du
+// bloc Export — l'utilisateur peut choisir un format different a chaque
+// telechargement sans avoir a rouvrir le canvas pour changer la config.
+function downloadFinalOutput(text: string, format: DownloadFormat) {
+  if (format === "pdf") {
+    // jsPDF ne retourne pas les lignes a la ligne toute seule: on utilise
+    // splitTextToSize pour respecter la largeur de page, et on pagine
+    // manuellement quand le texte depasse une page.
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const marginX = 48;
+    const marginY = 56;
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const usableWidth = doc.internal.pageSize.getWidth() - marginX * 2;
+    const lineHeight = 16;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    const lines = doc.splitTextToSize(text, usableWidth);
+
+    let y = marginY;
+    for (const line of lines) {
+      if (y > pageHeight - marginY) {
+        doc.addPage();
+        y = marginY;
+      }
+      doc.text(line, marginX, y);
+      y += lineHeight;
+    }
+    doc.save("workflow-output.pdf");
+    return;
+  }
+
+  const extension = format === "plain_text" ? "txt" : "md";
+  const mime = format === "plain_text" ? "text/plain" : "text/markdown";
+  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `workflow-output.${extension}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 // Filled in once the block catalog loads (see useEffect below) so the node
 // renderer above can look up icon/label without prop-drilling the catalog
 // into React Flow's node data.
@@ -132,6 +225,11 @@ function BuilderInner() {
   const [activeRun, setActiveRun] = useState<WorkflowRunOut | null>(null);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Block catalog — populates the palette and the icon/label lookup used
   // by the node renderer.
@@ -157,7 +255,7 @@ function BuilderInner() {
           data: n.data,
         })),
       );
-      setEdges(w.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })));
+      setEdges(w.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, type: "deletable" })));
       setLoaded(true);
     });
   }, [token, workflowId, setNodes, setEdges]);
@@ -166,7 +264,7 @@ function BuilderInner() {
   const selectedBlock = blocks.find((b) => b.type === selectedNode?.data.blockType) ?? null;
 
   const onConnect = useCallback(
-    (connection: Connection) => setEdges((eds) => addEdge(connection, eds)),
+    (connection: Connection) => setEdges((eds) => addEdge({ ...connection, type: "deletable" }, eds)),
     [setEdges],
   );
 
@@ -230,6 +328,30 @@ function BuilderInner() {
     }
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // permet de re-uploader le meme fichier a la suite
+    if (!file || !token) return;
+
+    setUploadError(null);
+    setExtracting(true);
+    try {
+      const { text, status: extractStatus } = await api.extractTextFromFile(token, file);
+      if (extractStatus !== "ok" && !text.trim()) {
+        setUploadError("Couldn't extract text from this file.");
+        return;
+      }
+      // Ajoute au texte deja present plutot que de l'ecraser, au cas ou
+      // l'utilisateur avait deja tape un brief avant d'uploader un fichier.
+      setInputText((prev) => (prev.trim() ? `${prev.trim()}\n\n${text}` : text));
+      setUploadedFileName(file.name);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Couldn't extract text from this file.");
+    } finally {
+      setExtracting(false);
+    }
+  };
+
   const handleRun = async () => {
     if (!token) return;
     setRunError(null);
@@ -287,6 +409,17 @@ function BuilderInner() {
         </div>
         <div className="flex items-center gap-2.5">
           {savedAt && Date.now() - savedAt < 3000 && <span className="text-[12px] text-teal-deep">Saved</span>}
+          {edges.length > 0 && (
+            <button
+              onClick={() => {
+                if (confirm("Remove all connections? Blocks will stay on the canvas.")) setEdges([]);
+              }}
+              className="flex items-center gap-1.5 rounded-m border border-line-strong px-3.5 py-2 text-[13px] font-medium text-ink-soft hover:border-flag hover:text-flag"
+            >
+              <Eraser size={13} />
+              Clear connections
+            </button>
+          )}
           <button
             onClick={handleSave}
             disabled={saving}
@@ -326,7 +459,8 @@ function BuilderInner() {
             })}
           </div>
           <p className="mt-3 px-1 text-[11px] leading-relaxed text-ink-faint">
-            Drag a block onto the canvas, then connect it. Every workflow needs one Start block.
+            Drag a block onto the canvas, then connect it. Every workflow needs one Start block. To remove a
+            connection, click the × that appears on it, or select it and press Delete.
           </p>
         </aside>
 
@@ -339,6 +473,8 @@ function BuilderInner() {
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            deleteKeyCode={["Backspace", "Delete"]}
             onNodeClick={(_, n) => setSelectedId(n.id)}
             onPaneClick={() => setSelectedId(null)}
             fitView
@@ -425,7 +561,35 @@ function BuilderInner() {
                   placeholder="Text or brief to feed into the Start block…"
                   className="w-full rounded-m border border-line-strong px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
                 />
-                <p className="mt-1.5 text-[11.5px] text-ink-faint">
+
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt,.md"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={extracting}
+                    className="flex items-center gap-1.5 rounded-m border border-line-strong px-3 py-1.5 text-[12px] font-medium text-ink-soft hover:bg-paper-sunken disabled:opacity-50"
+                  >
+                    {extracting ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                    {extracting ? "Extracting…" : "Upload file"}
+                  </button>
+                  {uploadedFileName && (
+                    <span className="flex items-center gap-1 truncate text-[12px] text-ink-faint">
+                      <FileText size={12} className="shrink-0" />
+                      {uploadedFileName}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] text-ink-faint">PDF, Word, or plain text — extracted and added to the text above.</p>
+                {uploadError && <p className="mt-1 text-[12px] text-flag">{uploadError}</p>}
+
+                <p className="mt-2.5 text-[11.5px] text-ink-faint">
                   Ignored if the Start block itself has its own "Initial text" set.
                 </p>
                 {runError && <p className="mt-2 text-[12.5px] text-flag">{runError}</p>}
@@ -471,9 +635,40 @@ function BuilderInner() {
 
                 {activeRun.final_output && (
                   <div>
-                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-faint">
-                      Final output
-                    </p>
+                    <div className="relative mb-1 flex items-center justify-between">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-ink-faint">
+                        Final output
+                      </p>
+                      <button
+                        onClick={() => setDownloadMenuOpen((v) => !v)}
+                        className="flex items-center gap-1 text-[11.5px] font-medium text-diamond-deep hover:underline"
+                      >
+                        <Download size={12} />
+                        Download
+                      </button>
+                      {downloadMenuOpen && (
+                        <div className="absolute right-0 top-6 z-10 w-36 overflow-hidden rounded-m border border-line bg-paper shadow-lg">
+                          {(
+                            [
+                              { format: "pdf", label: "PDF" },
+                              { format: "markdown", label: "Markdown (.md)" },
+                              { format: "plain_text", label: "Plain text (.txt)" },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.format}
+                              onClick={() => {
+                                downloadFinalOutput(activeRun.final_output!, opt.format);
+                                setDownloadMenuOpen(false);
+                              }}
+                              className="block w-full px-3 py-2 text-left text-[12.5px] text-ink-soft hover:bg-paper-sunken"
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <div className="whitespace-pre-wrap rounded-m border border-line bg-paper px-3 py-2.5 text-[13px]">
                       {activeRun.final_output}
                     </div>
@@ -485,6 +680,8 @@ function BuilderInner() {
                     onClick={() => {
                       setActiveRun(null);
                       setInputText("");
+                      setUploadedFileName(null);
+                      setUploadError(null);
                     }}
                     className="mt-1 rounded-m border border-line-strong px-4 py-2.5 text-[13px] font-medium text-ink-soft hover:bg-paper-sunken"
                   >

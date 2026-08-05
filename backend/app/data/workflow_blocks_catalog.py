@@ -123,7 +123,7 @@ BLOCKS = [
                 "key": "format",
                 "label": "Format",
                 "type": "select",
-                "options": ["markdown", "plain_text"],
+                "options": ["markdown", "plain_text", "pdf"],
             },
         ],
     },

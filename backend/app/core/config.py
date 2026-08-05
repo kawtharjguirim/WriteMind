@@ -72,6 +72,13 @@ class Settings(BaseSettings):
     # toujours la requete mais le run reste bloque en "queued" — voir
     # workflows_enabled ci-dessous pour l'exposer clairement au frontend.
     redis_url: str = "redis://localhost:6379/0"
+    # DEV UNIQUEMENT: si True, ignore le blocage du quota de tokens IA (les
+    # 402 "Monthly AI token quota reached") — utile pendant le developpement
+    # d'AI Studio pour ne pas devoir reinitialiser ai_tokens_used a la main
+    # a chaque test. Les tokens continuent d'etre COMPTES normalement (la
+    # jauge sur /billing reste realiste), seul le BLOCAGE est desactive.
+    # Ne JAMAIS mettre True en production — ne concerne que ton .env local.
+    dev_bypass_token_quota: bool = False
     # Cle Tavily pour le bloc "Web Search". Optionnelle: sans elle, ce bloc
     # renvoie une erreur claire au lieu d'un resultat vide silencieux (meme
     # philosophie que groq_api_key ailleurs dans ce fichier).

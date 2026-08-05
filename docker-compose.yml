@@ -1,0 +1,94 @@
+# Lance tout WriteMind AI en une commande: `docker compose up --build`
+#
+# Remplace les 4 terminaux qu'on jonglait a la main (uvicorn, worker Celery,
+# Redis/Memurai, npm run dev) par 4 services orchestres ensemble, dans le
+# bon ordre, avec les bonnes variables d'environnement. Redis tourne
+# maintenant DANS Docker: plus besoin de Memurai installe sur Windows.
+#
+# Pre-requis: backend/.env et frontend/.env.local doivent deja exister
+# (copie backend/.env.example et frontend/.env.example si besoin) — ce
+# fichier ne fournit PAS tes cles secretes (Stripe, Groq, Tavily...), il
+# lit ton .env existant et ne redefinit que ce qui doit changer pour
+# fonctionner en reseau Docker (REDIS_URL, DATABASE_URL).
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379" # optionnel: utile si tu veux inspecter Redis depuis l'hote
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    ports:
+      # hote:conteneur — 8003 cote hote pour matcher le port utilise en
+      # natif (uvicorn --port 8003). Le conteneur ecoute toujours en
+      # interne sur 8000 (voir Dockerfile), seul le mapping cote hote change.
+      - "8003:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      # "redis" = nom du service ci-dessus, resolu automatiquement par le
+      # reseau Docker interne — pas "localhost", qui a l'interieur du
+      # conteneur backend pointerait sur le conteneur backend lui-meme.
+      REDIS_URL: redis://redis:6379/0
+      # Le fichier SQLite vit dans le volume nomme ci-dessous pour survivre
+      # aux redemarrages/rebuilds du conteneur (sinon: perdu a chaque
+      # `docker compose down`).
+      DATABASE_URL: sqlite:////app/data/writemind.db
+      # Le frontend est servi sur 3001 dans ce setup Docker (voir le
+      # service "frontend" plus bas) — sans ca, CORS bloquerait les appels
+      # du navigateur, et les redirections Stripe apres paiement
+      # pointeraient vers le mauvais port.
+      CORS_ORIGINS: http://localhost:3001
+      FRONTEND_URL: http://localhost:3001
+    volumes:
+      - backend_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./backend
+    # Meme image que "backend", seule la commande change: pas d'API HTTP
+    # ici, juste le worker qui consomme la file Celery/Redis.
+    command: ["uv", "run", "python", "-m", "celery", "-A", "app.celery_app", "worker", "--loglevel=info"]
+    env_file:
+      - ./backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: sqlite:////app/data/writemind.db
+      FRONTEND_URL: http://localhost:3001
+    volumes:
+      - backend_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Doit rester "localhost" (pas "backend"): c'est le NAVIGATEUR sur
+        # ta machine qui appelle cette URL depuis le JS cote client, pas un
+        # autre conteneur — "backend" ne veut rien dire hors du reseau Docker.
+        NEXT_PUBLIC_API_URL: http://localhost:8003
+    ports:
+      # hote:conteneur — 3001 cote hote pour eviter un conflit avec un
+      # eventuel `npm run dev` natif encore lance sur 3000 en parallele.
+      # Le conteneur ecoute toujours en interne sur 3000 (voir Dockerfile).
+      - "3001:3000"
+    depends_on:
+      - backend
+
+volumes:
+  backend_data:
+  redis_data:
