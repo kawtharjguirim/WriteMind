@@ -344,8 +344,7 @@ export type BlockType =
   | "translator"
   | "style_adapter"
   | "reviewer"
-  | "citation_generator"
-  | "export";
+  | "citation_generator";
 
 export interface BlockConfigField {
   key: string;

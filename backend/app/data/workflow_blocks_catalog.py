@@ -113,18 +113,4 @@ BLOCKS = [
         "icon": "BookMarked",
         "config_fields": [],
     },
-    {
-        "type": "export",
-        "label": "Export",
-        "description": "Packages the final text in the chosen format.",
-        "icon": "Download",
-        "config_fields": [
-            {
-                "key": "format",
-                "label": "Format",
-                "type": "select",
-                "options": ["markdown", "plain_text", "pdf"],
-            },
-        ],
-    },
 ]

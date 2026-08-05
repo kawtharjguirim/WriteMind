@@ -264,15 +264,6 @@ def make_citation_generator_node(node_id: str, config: dict, ctx: BlockContext):
     return run
 
 
-def make_export_node(node_id: str, config: dict, ctx: BlockContext):
-    def run(state: dict) -> dict:
-        fmt = config.get("format", "markdown")
-        outputs = {**state.get("node_outputs", {}), node_id: f"Exported as {fmt}."}
-        return {"export": {"format": fmt, "content": state.get("text", "")}, "node_outputs": outputs}
-
-    return run
-
-
 BLOCK_FACTORIES = {
     "start": make_start_node,
     "writer": make_writer_node,
@@ -285,5 +276,4 @@ BLOCK_FACTORIES = {
     "style_adapter": make_style_adapter_node,
     "reviewer": make_reviewer_node,
     "citation_generator": make_citation_generator_node,
-    "export": make_export_node,
 }
