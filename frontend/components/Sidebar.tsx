@@ -6,9 +6,11 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Moon,
   ScanSearch,
   Settings,
   Sparkles,
+  Sun,
   Users,
   Wand2,
   Workflow,
@@ -18,6 +20,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useTheme } from "@/lib/theme-context";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -59,7 +62,7 @@ function NavLink({
     <Link
       href={href}
       className={`flex items-center gap-2.5 rounded-s px-2.5 py-2 text-sm font-medium transition-colors ${
-        active ? "bg-ink text-white" : "text-ink-soft hover:bg-paper-sunken hover:text-ink"
+        active ? "bg-ink text-paper" : "text-ink-soft hover:bg-paper-sunken hover:text-ink"
       }`}
     >
       <Icon size={16} className="shrink-0 opacity-85" />
@@ -94,7 +97,7 @@ function UsageSummary() {
   return (
     <div className="rounded-m border border-line p-3">
       <div className="mb-2 flex items-center justify-between text-[11.5px]">
-        <span className="font-semibold">{user?.plan === "free" ? "Free plan" : "Pro plan"}</span>
+        <span className="font-semibold capitalize">{user?.plan ?? "Free"} plan</span>
       </div>
       <div className="flex justify-between font-mono text-[11px] text-ink-faint">
         <span>{stats ? `${stats.documents} document${stats.documents === 1 ? "" : "s"}` : "…"}</span>
@@ -104,16 +107,33 @@ function UsageSummary() {
   );
 }
 
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
+
+  return (
+    <button
+      onClick={toggleTheme}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft transition-colors hover:bg-paper-sunken hover:text-ink"
+    >
+      {isDark ? <Sun size={14} /> : <Moon size={14} />}
+    </button>
+  );
+}
+
 export function Sidebar() {
   const { user, logout } = useAuth();
 
   const initials = user?.full_name?.trim()?.[0]?.toUpperCase() ?? "?";
 
   return (
-    <aside className="flex h-screen w-60 flex-col border-r border-line bg-white p-3.5">
+    <aside className="flex h-screen w-60 flex-col border-r border-line bg-paper p-3.5">
       <div className="mb-5 flex items-center gap-2 px-2 pt-1.5">
         <div className="h-6 w-6 rounded-md bg-gradient-to-br from-diamond to-teal" />
-        <span className="font-display text-[17px] font-semibold">WriteMind</span>
+        <span className="flex-1 font-display text-[17px] font-semibold">WriteMind</span>
+        <ThemeToggle />
       </div>
 
       <nav className="flex flex-col gap-1">

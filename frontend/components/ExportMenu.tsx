@@ -58,7 +58,7 @@ export function ExportMenu({ title, html, editor }: ExportMenuProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-48 overflow-hidden rounded-m border border-line bg-white shadow-lg">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-48 overflow-hidden rounded-m border border-line bg-paper shadow-lg">
           <button
             onClick={handlePdf}
             disabled={isExportingPdf}

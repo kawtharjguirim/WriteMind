@@ -176,7 +176,7 @@ export function RichTextEditor({ content, onChange, onSelectionText, editorRef }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-white px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-paper px-4 py-2.5">
         <div className="flex items-center gap-0.5 rounded-l border border-line bg-paper-sunken/60 p-0.5">
           <ToolbarButton title="Bold (Ctrl+B)" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}>
             <Bold size={15} />
@@ -192,7 +192,7 @@ export function RichTextEditor({ content, onChange, onSelectionText, editorRef }
         <select
           value={currentBlockType(editor)}
           onChange={(e) => applyBlockType(editor, e.target.value)}
-          className="ml-1 rounded-m border border-line-strong bg-white px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft outline-none focus:border-diamond-deep"
+          className="ml-1 rounded-m border border-line-strong bg-paper px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft outline-none focus:border-diamond-deep"
         >
           {BLOCK_TYPES.map((t) => (
             <option key={t.value} value={t.value}>

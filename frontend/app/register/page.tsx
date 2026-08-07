@@ -39,10 +39,10 @@ export default function RegisterPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-sunken px-4 py-10">
-      <div className="w-full max-w-sm rounded-l border border-line bg-white p-8 shadow-sm">
+      <div className="w-full max-w-sm rounded-l border border-line bg-paper p-8 shadow-sm">
         <div className="mb-5 flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-m bg-ink">
-            <div className="h-2 w-2 rounded-full bg-white" />
+            <div className="h-2 w-2 rounded-full bg-paper" />
           </div>
           <span className="font-display text-[18px] font-semibold">WriteMind</span>
         </div>

@@ -64,7 +64,7 @@ export function SaveTemplateMenu({ token, documentId }: SaveTemplateMenuProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-80 rounded-m border border-line bg-white p-4 shadow-lg">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-80 rounded-m border border-line bg-paper p-4 shadow-lg">
           {saved ? (
             <p className="py-2 text-center text-[13px] font-semibold text-teal-deep">
               Saved — find it under Templates.
@@ -86,7 +86,7 @@ export function SaveTemplateMenu({ token, documentId }: SaveTemplateMenuProps) {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mb-2.5 w-full rounded-m border border-line-strong bg-white px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
+                className="mb-2.5 w-full rounded-m border border-line-strong bg-paper px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>

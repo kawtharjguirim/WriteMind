@@ -6,7 +6,7 @@ class DocumentStats(BaseModel):
     draft: int
     published: int
     total_words: int
-    avg_human_score: int  # 0 si aucun document n'a encore ete note
+    avg_human_score: int  # moyenne des scores Detector/Humanizer, 0 si aucun n'existe encore
 
 
 class KnowledgeStats(BaseModel):
@@ -26,7 +26,7 @@ class TimeseriesPoint(BaseModel):
     period: str  # "2026-07-25" (day) | "2026-07" (month) | "2026" (year)
     documents_created: int
     words_written: int
-    avg_human_score: float | None = None  # None quand aucun document note ne tombe dans cette periode
+    avg_human_score: float | None = None  # None quand aucune analyse Detector/Humanizer ne tombe dans cette periode
 
 
 class TimeseriesResponse(BaseModel):

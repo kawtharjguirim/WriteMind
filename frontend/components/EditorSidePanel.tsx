@@ -28,7 +28,7 @@ export function EditorSidePanel({ editor, token, selectedText, documentId, doc }
   const [tab, setTab] = useState<TabId>("assistant");
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full flex-col bg-paper">
       <div className="flex items-center gap-1.5 border-b border-line px-4 pb-0 pt-3.5">
         <Sparkles size={14} className="mb-2.5 mr-0.5 text-diamond-deep" />
         {TABS.map((t) => (

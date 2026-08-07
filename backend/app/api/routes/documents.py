@@ -16,6 +16,7 @@ from app.schemas.documents import (
     DocumentUpdate,
     ShareOut,
 )
+from app.services.activity import log_activity
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -63,6 +64,7 @@ def create_document(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+    log_activity(db, current_user.id, f'created a new document "{doc.title}"')
     return doc
 
 
@@ -139,6 +141,7 @@ def create_comment(
     db.add(comment)
     db.commit()
     db.refresh(comment)
+    log_activity(db, current_user.id, f'commented on "{doc.title}"')
     return CommentOut(
         id=comment.id, content=comment.content, author_name=current_user.full_name, created_at=comment.created_at
     )
@@ -178,6 +181,7 @@ def create_share_link(
         doc.share_token = secrets.token_urlsafe(24)
         db.commit()
         db.refresh(doc)
+        log_activity(db, current_user.id, f'shared "{doc.title}"')
     return ShareOut(share_token=doc.share_token)
 
 

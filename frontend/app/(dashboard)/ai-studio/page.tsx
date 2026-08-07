@@ -67,7 +67,7 @@ export default function AiStudioPage() {
         <button
           onClick={handleCreate}
           disabled={creating}
-          className="flex items-center gap-1.5 rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
         >
           <Plus size={15} />
           New workflow
@@ -96,7 +96,7 @@ export default function AiStudioPage() {
             <button
               onClick={handleCreate}
               disabled={creating}
-              className="mt-2 rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="mt-2 rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
             >
               Create your first workflow
             </button>

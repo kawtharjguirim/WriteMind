@@ -42,7 +42,7 @@ export default function SharedDocumentPage() {
 
   return (
     <main className="min-h-screen bg-paper-sunken px-4 py-10">
-      <div className="mx-auto max-w-[760px] rounded-l border border-line bg-white p-10 shadow-sm">
+      <div className="mx-auto max-w-[760px] rounded-l border border-line bg-paper p-10 shadow-sm">
         <div className="mb-6 flex items-center gap-2 border-b border-line pb-5">
           <div className="h-5 w-5 rounded-md bg-gradient-to-br from-diamond to-teal" />
           <span className="font-display text-[14px] font-semibold">WriteMind AI</span>

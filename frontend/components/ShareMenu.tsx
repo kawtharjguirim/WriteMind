@@ -68,7 +68,7 @@ export function ShareMenu({ token, documentId, shareToken, onShareTokenChange }:
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-80 rounded-m border border-line bg-white p-4 shadow-lg">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-80 rounded-m border border-line bg-paper p-4 shadow-lg">
           {!shareToken ? (
             <>
               <p className="mb-3 text-[13px] text-ink-soft">

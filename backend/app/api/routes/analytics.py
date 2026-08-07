@@ -2,15 +2,45 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import func, select, union_all
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.database import get_db
-from app.db.models import Document, KnowledgeSource, User
+from app.db.models import DetectHistoryEntry, Document, HumanizeHistoryEntry, KnowledgeSource, User
 from app.schemas.analytics import AnalyticsSummary, DocumentStats, KnowledgeStats, TimeseriesPoint, TimeseriesResponse
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+
+
+def _score_rows(db: Session, user_id: int) -> list[tuple[datetime, int]]:
+    """Toutes les analyses Detector/Humanizer de l'utilisateur, avec leur
+    date, sous forme de (created_at, score). C'est la meme source que
+    routes/dashboard.py: Document.human_score n'est jamais rempli en
+    pratique (le Detector et l'Humanizer sont des outils autonomes, sans
+    document associe dans l'UI)."""
+    detect_rows = (
+        db.query(DetectHistoryEntry.created_at, DetectHistoryEntry.human_score)
+        .filter(DetectHistoryEntry.owner_id == user_id)
+        .all()
+    )
+    humanize_rows = (
+        db.query(HumanizeHistoryEntry.created_at, HumanizeHistoryEntry.score_after)
+        .filter(HumanizeHistoryEntry.owner_id == user_id)
+        .all()
+    )
+    return [(created_at, score) for created_at, score in [*detect_rows, *humanize_rows]]
+
+
+def _avg_human_score(db: Session, user_id: int) -> float:
+    detect_scores = select(DetectHistoryEntry.human_score.label("score")).where(
+        DetectHistoryEntry.owner_id == user_id
+    )
+    humanize_scores = select(HumanizeHistoryEntry.score_after.label("score")).where(
+        HumanizeHistoryEntry.owner_id == user_id
+    )
+    combined = union_all(detect_scores, humanize_scores).subquery()
+    return db.query(func.coalesce(func.avg(combined.c.score), 0)).scalar() or 0
 
 
 @router.get("/summary", response_model=AnalyticsSummary)
@@ -29,12 +59,7 @@ def get_analytics_summary(
         .scalar()
         or 0
     )
-    avg_score = (
-        db.query(func.coalesce(func.avg(Document.human_score), 0))
-        .filter(Document.owner_id == current_user.id, Document.human_score > 0)
-        .scalar()
-        or 0
-    )
+    avg_score = _avg_human_score(db, current_user.id)
 
     source_query = db.query(KnowledgeSource).filter(KnowledgeSource.owner_id == current_user.id)
     total_sources = source_query.count()
@@ -120,12 +145,12 @@ def get_analytics_timeseries(
     )
 
     documents = (
-        db.query(Document.created_at, Document.word_count, Document.human_score)
+        db.query(Document.created_at, Document.word_count)
         .filter(Document.owner_id == current_user.id)
         .all()
     )
 
-    for created_at, word_count, human_score in documents:
+    for created_at, word_count in documents:
         # SQLite renvoie des datetimes naifs; on les traite comme UTC (c'est
         # ce que server_default=func.now() y stocke de toute facon).
         dt = created_at if created_at.tzinfo else created_at.replace(tzinfo=timezone.utc)
@@ -135,8 +160,18 @@ def get_analytics_timeseries(
             continue  # document plus ancien que la fenetre affichee
         bucket["documents_created"] += 1
         bucket["words_written"] += word_count or 0
-        if human_score and human_score > 0:
-            bucket["scores"].append(human_score)
+
+    # Le score est bucketise separement, a partir des analyses Detector/
+    # Humanizer plutot que des documents (voir _score_rows).
+    for created_at, score in _score_rows(db, current_user.id):
+        if not score or score <= 0:
+            continue
+        dt = created_at if created_at.tzinfo else created_at.replace(tzinfo=timezone.utc)
+        key = _period_key(dt, granularity)
+        bucket = buckets.get(key)
+        if bucket is None:
+            continue
+        bucket["scores"].append(score)
 
     points = [
         TimeseriesPoint(

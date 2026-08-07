@@ -9,6 +9,7 @@ import {
   FileText,
   GraduationCap,
   Handshake,
+  Linkedin,
   Mail,
   Megaphone,
   PenTool,
@@ -17,7 +18,6 @@ import {
   Rocket,
   Sparkles,
   Star,
-  Terminal,
   Trash2,
   TrendingUp,
   UserCircle,
@@ -40,7 +40,7 @@ const TEMPLATE_ICONS: Record<string, LucideIcon> = {
   "professional-resume": UserCircle,
   "cover-letter": Mail,
   "business-proposal": Handshake,
-  "api-documentation": Terminal,
+  "linkedin-post": Linkedin,
   "case-study": TrendingUp,
   "product-requirements": ClipboardList,
   "weekly-status-report": CalendarCheck,
@@ -79,7 +79,7 @@ const TEMPLATE_PLACEHOLDERS: Record<string, string> = {
   "professional-resume": "e.g. Senior backend engineer with 5 years of experience, looking for a lead role",
   "cover-letter": "e.g. Applying for a Product Manager role at a fintech startup",
   "business-proposal": "e.g. Proposing a 3-month brand redesign project for a retail client",
-  "api-documentation": "e.g. POST /api/users/invite endpoint that sends an invitation email",
+  "linkedin-post": "e.g. What I learned leading my first cross-functional project launch",
   "case-study": "e.g. How Acme Corp cut onboarding time by 40% using our platform",
   "product-requirements": "e.g. A feature that lets users export their documents to PDF or Markdown",
   "weekly-status-report": "e.g. Marketing team's progress on the Q3 product launch campaign",
@@ -282,7 +282,7 @@ export default function TemplatesPage() {
               return (
                 <div
                   key={key}
-                  className="flex flex-col rounded-l border border-line-strong bg-white p-4 shadow-sm"
+                  className="flex flex-col rounded-l border border-line-strong bg-paper p-4 shadow-sm"
                 >
                   <div className="mb-3 flex h-24 items-center justify-center rounded-m bg-gradient-to-br from-diamond-tint to-teal-tint">
                     <Icon size={30} strokeWidth={1.75} className="text-diamond-deep" />
@@ -306,7 +306,7 @@ export default function TemplatesPage() {
                   <button
                     onClick={() => handleUseCustom(t.id)}
                     disabled={creatingId !== null}
-                    className="rounded-m bg-ink py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+                    className="rounded-m bg-ink py-2 text-[13px] font-semibold text-paper disabled:opacity-50"
                   >
                     {creatingId === key ? "Creating…" : "Use this template"}
                   </button>
@@ -322,7 +322,7 @@ export default function TemplatesPage() {
           {filteredBuiltIn?.map((t) => {
             const Icon = templateIcon(t.id, t.category);
             return (
-              <div key={t.id} className="flex flex-col rounded-l border border-line bg-white p-4 shadow-sm">
+              <div key={t.id} className="flex flex-col rounded-l border border-line bg-paper p-4 shadow-sm">
                 <div className="mb-3 flex h-24 items-center justify-center rounded-m bg-gradient-to-br from-diamond-tint to-teal-tint">
                   <Icon size={30} strokeWidth={1.75} className="text-diamond-deep" />
                 </div>
@@ -334,7 +334,7 @@ export default function TemplatesPage() {
                 <button
                   onClick={() => handleUse(t.id)}
                   disabled={creatingId !== null}
-                  className="rounded-m bg-ink py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+                  className="rounded-m bg-ink py-2 text-[13px] font-semibold text-paper disabled:opacity-50"
                 >
                   {creatingId === t.id ? "Creating…" : "Use this template"}
                 </button>

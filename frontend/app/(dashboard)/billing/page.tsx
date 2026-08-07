@@ -25,18 +25,22 @@ const SALES_EMAIL = "sales@writemind.ai";
 type FeatureCell = string | boolean;
 const FEATURE_COMPARISON: { feature: string; free: FeatureCell; pro: FeatureCell; business: FeatureCell; enterprise: FeatureCell }[] = [
   { feature: "Documents", free: "3", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
-  { feature: "Knowledge Base ", free: "2 collections", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
+  { feature: "Knowledge Base (RAG)", free: "2 collections", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
   { feature: "AI Writer", free: "Limited", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
   { feature: "Humanizer", free: "5 passes/month", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
   { feature: "AI Detector", free: "5 scans/month", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
+  { feature: "Summarize / Translate", free: "Limited", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
   { feature: "Templates", free: "A few", pro: "All", business: "All", enterprise: "All" },
   { feature: "AI Studio", free: false, pro: true, business: true, enterprise: true },
   { feature: "Multi-Agent AI", free: false, pro: true, business: true, enterprise: true },
-  { feature: "Chat with documents ", free: "Limited", pro: true, business: true, enterprise: true },
+  { feature: "Custom writing style", free: false, pro: true, business: true, enterprise: true },
+  { feature: "Chat with documents (RAG)", free: "Limited", pro: true, business: true, enterprise: true },
+  { feature: "Version history", free: "7 days", pro: "Unlimited", business: "Unlimited", enterprise: "Unlimited" },
   { feature: "Collaboration", free: false, pro: false, business: true, enterprise: true },
   { feature: "Role management", free: false, pro: false, business: true, enterprise: true },
   { feature: "Analytics", free: "Basic", pro: "Advanced", business: "Team", enterprise: "Enterprise" },
-  
+  { feature: "API", free: false, pro: "Limited", business: true, enterprise: "Unlimited" },
+  { feature: "Support", free: "Community", pro: "Email", business: "Priority", enterprise: "Dedicated" },
 ];
 
 function FeatureCellValue({ value }: { value: FeatureCell }) {
@@ -169,7 +173,7 @@ function BillingPageContent() {
           <div className="mb-5 flex items-center justify-between rounded-l border border-diamond-deep/30 bg-diamond-tint px-4 py-3 text-[13px] text-diamond-deep">
             <span className="flex items-center gap-2">
               <CheckCircle2 size={16} className="shrink-0" />
-               🎉 Subscription updated successfully
+              Subscription updated successfully.
             </span>
             <button onClick={() => setCheckoutNotice(null)} aria-label="Dismiss">
               <X size={15} />
@@ -324,7 +328,7 @@ function BillingPageContent() {
                     <button
                       onClick={() => handleSubscribe(plan.id as "pro" | "business" | "enterprise")}
                       disabled={!stripeEnabled || loadingPlan === plan.id}
-                      className="w-full rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                      className="w-full rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
                     >
                       {loadingPlan === plan.id ? "Redirecting…" : "Subscribe"}
                     </button>

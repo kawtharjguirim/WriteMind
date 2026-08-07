@@ -140,7 +140,7 @@ export function AiAssistPanel({ editor, token, selectedText }: AiAssistPanelProp
             <select
               value={targetLanguage}
               onChange={(e) => setTargetLanguage(e.target.value)}
-              className="flex-1 rounded-m border border-line-strong bg-white px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
+              className="flex-1 rounded-m border border-line-strong bg-paper px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
             >
               {LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>

@@ -17,12 +17,24 @@ class TeamMemberOut(BaseModel):
     last_seen_at: datetime | None = None
 
 
+class PendingInvitationOut(BaseModel):
+    id: int
+    email: str
+    role: str
+    created_at: datetime
+
+
 class TeamOut(BaseModel):
     id: int
     name: str
     owner_id: int
     created_at: datetime
     members: list[TeamMemberOut]
+    # Invitations envoyees mais pas encore acceptees — visible seulement du
+    # owner cote frontend, pour eviter la confusion "j'ai invite mais rien
+    # ne s'affiche donc je re-invite" alors que l'invitation est bien
+    # partie, juste pas encore acceptee par le destinataire.
+    pending_invitations: list[PendingInvitationOut] = []
 
 
 class TeamInviteRequest(BaseModel):

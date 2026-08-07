@@ -64,7 +64,7 @@ function JoinTeamContent() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-sunken px-4">
-      <div className="w-full max-w-[420px] rounded-l border border-line bg-white p-7 text-center shadow-sm">
+      <div className="w-full max-w-[420px] rounded-l border border-line bg-paper p-7 text-center shadow-sm">
         <div className="mx-auto mb-4 flex h-6 w-6 items-center justify-center">
           <div className="h-6 w-6 rounded-md bg-gradient-to-br from-diamond to-teal" />
         </div>
@@ -116,7 +116,7 @@ function JoinTeamContent() {
                   <div className="flex flex-col gap-2">
                     <Link
                       href="/login"
-                      className="w-full rounded-m bg-ink py-2.5 text-[13.5px] font-semibold text-white"
+                      className="w-full rounded-m bg-ink py-2.5 text-[13.5px] font-semibold text-paper"
                     >
                       Sign in with {preview.email}
                     </Link>
@@ -136,7 +136,7 @@ function JoinTeamContent() {
                   <button
                     onClick={handleAccept}
                     disabled={isAccepting}
-                    className="w-full rounded-m bg-ink py-2.5 text-[13.5px] font-semibold text-white disabled:opacity-50"
+                    className="w-full rounded-m bg-ink py-2.5 text-[13.5px] font-semibold text-paper disabled:opacity-50"
                   >
                     {isAccepting ? "Joining…" : "Accept invitation"}
                   </button>

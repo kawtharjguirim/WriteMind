@@ -119,12 +119,20 @@ export interface TeamMemberOut {
   last_seen_at: string | null;
 }
 
+export interface PendingInvitationOut {
+  id: number;
+  email: string;
+  role: string;
+  created_at: string;
+}
+
 export interface TeamOut {
   id: number;
   name: string;
   owner_id: number;
   created_at: string;
   members: TeamMemberOut[];
+  pending_invitations: PendingInvitationOut[];
 }
 
 export interface InviteSentOut {
@@ -503,6 +511,9 @@ export const api = {
 
   inviteTeamMember: (token: string, email: string, role: "editor" | "viewer") =>
     request<InviteSentOut>("/api/team/invite", { method: "POST", body: JSON.stringify({ email, role }) }, token),
+
+  cancelInvitation: (token: string, invitationId: number) =>
+    request<TeamOut>(`/api/team/invitations/${invitationId}`, { method: "DELETE" }, token),
 
   previewInvitation: (invitationToken: string) =>
     request<InvitationPreviewOut>(`/api/team/invitations/${invitationToken}`),

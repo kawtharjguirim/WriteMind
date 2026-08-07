@@ -42,7 +42,7 @@ function CreateTeamCard({ onCreated }: { onCreated: (team: TeamOut) => void }) {
   };
 
   return (
-    <div className="mx-auto mt-16 max-w-[420px] rounded-l border border-line bg-white p-7 text-center shadow-sm">
+    <div className="mx-auto mt-16 max-w-[420px] rounded-l border border-line bg-paper p-7 text-center shadow-sm">
       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-diamond-tint">
         <Users size={22} className="text-diamond-deep" />
       </div>
@@ -60,7 +60,7 @@ function CreateTeamCard({ onCreated }: { onCreated: (team: TeamOut) => void }) {
       <button
         onClick={handleCreate}
         disabled={isCreating || !name.trim()}
-        className="w-full rounded-m bg-ink py-2.5 text-[13.5px] font-semibold text-white disabled:opacity-50"
+        className="w-full rounded-m bg-ink py-2.5 text-[13.5px] font-semibold text-paper disabled:opacity-50"
       >
         {isCreating ? "Creating…" : "Create team"}
       </button>
@@ -109,7 +109,7 @@ function InviteMemberForm({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-m bg-ink px-4 py-2 text-sm font-semibold text-white"
+        className="flex items-center gap-1.5 rounded-m bg-ink px-4 py-2 text-sm font-semibold text-paper"
       >
         <UserPlus size={15} /> Invite a member
       </button>
@@ -135,7 +135,7 @@ function InviteMemberForm({
       <select
         value={role}
         onChange={(e) => setRole(e.target.value as "editor" | "viewer")}
-        className="rounded-m border border-line-strong bg-white px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
+        className="rounded-m border border-line-strong bg-paper px-2.5 py-2 text-[13px] outline-none focus:border-diamond-deep"
       >
         <option value="editor">Editor</option>
         <option value="viewer">Viewer</option>
@@ -143,7 +143,7 @@ function InviteMemberForm({
       <button
         onClick={handleInvite}
         disabled={isInviting || !email.trim()}
-        className="rounded-m bg-ink px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+        className="rounded-m bg-ink px-3.5 py-2 text-[13px] font-semibold text-paper disabled:opacity-50"
       >
         {isInviting ? "Sending…" : "Send invite"}
       </button>
@@ -178,6 +178,12 @@ export default function TeamPage() {
   const handleInvite = async (email: string, role: "editor" | "viewer") => {
     if (!token) return;
     await api.inviteTeamMember(token, email, role);
+    refresh();
+  };
+
+  const handleCancelInvitation = async (invitationId: number) => {
+    if (!token) return;
+    setTeam(await api.cancelInvitation(token, invitationId));
   };
 
   const handleRoleChange = async (memberId: number, role: "editor" | "viewer") => {
@@ -239,7 +245,7 @@ export default function TeamPage() {
       </header>
 
       <div className="mx-auto max-w-[1000px] p-7">
-        <div className="overflow-hidden rounded-l border border-line bg-white shadow-sm">
+        <div className="overflow-hidden rounded-l border border-line bg-paper shadow-sm">
           <div className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 border-b border-line bg-paper-sunken px-5 py-2.5 font-mono text-[10.5px] uppercase tracking-wide text-ink-faint">
             <span>Member</span>
             <span>Role</span>
@@ -296,6 +302,37 @@ export default function TeamPage() {
             </div>
           ))}
         </div>
+
+        {isOwner && team.pending_invitations.length > 0 && (
+          <div className="mt-5 overflow-hidden rounded-l border border-line bg-paper shadow-sm">
+            <div className="border-b border-line bg-paper-sunken px-5 py-2.5 font-mono text-[10.5px] uppercase tracking-wide text-ink-faint">
+              Pending invitations
+            </div>
+            {team.pending_invitations.map((inv) => (
+              <div
+                key={inv.id}
+                className="flex items-center justify-between gap-2 border-b border-line px-5 py-3 last:border-0"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Mail size={15} className="shrink-0 text-ink-faint" />
+                  <div>
+                    <p className="text-[13.5px] font-medium">{inv.email}</p>
+                    <p className="text-[11.5px] text-ink-faint">
+                      Invited as {inv.role} · {timeAgo(inv.created_at)}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleCancelInvitation(inv.id)}
+                  title="Cancel invitation"
+                  className="text-ink-faint hover:text-flag"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="mt-5 flex justify-end">
           {isOwner ? (

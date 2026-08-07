@@ -10,15 +10,11 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: () => void 
       onClick={onChange}
       role="switch"
       aria-checked={checked}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-        checked ? "bg-diamond-deep" : "bg-toggle-off"
+      className={`flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors ${
+        checked ? "justify-end border-diamond-deep/30 bg-diamond-tint" : "justify-start border-line-strong bg-paper-sunken"
       }`}
     >
-      <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-[22px]" : "translate-x-0.5"
-        }`}
-      />
+      <span className={`h-5 w-5 rounded-full shadow-sm transition-colors ${checked ? "bg-diamond-deep" : "bg-ink-faint"}`} />
     </button>
   );
 }

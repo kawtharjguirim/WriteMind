@@ -107,7 +107,7 @@ function CopyExportMenu({ title, text }: { title: string; text: string }) {
           <Download size={13} /> Export
         </button>
         {open && (
-          <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-44 overflow-hidden rounded-m border border-line bg-white shadow-lg">
+          <div className="absolute right-0 top-[calc(100%+6px)] z-20 w-44 overflow-hidden rounded-m border border-line bg-paper shadow-lg">
             <button
               onClick={handlePdf}
               disabled={isExportingPdf}
@@ -279,7 +279,7 @@ export default function HumanizerPage() {
 
       <div className="mx-auto max-w-[1220px] p-7">
         {showHistory && (
-          <div className="animate-fade-in-up mb-5 rounded-l border border-line bg-white shadow-sm">
+          <div className="animate-fade-in-up mb-5 rounded-l border border-line bg-paper shadow-sm">
             <div className="border-b border-line px-5 py-3.5">
               <h3 className="text-[15px] font-semibold">Past humanizations</h3>
             </div>
@@ -316,13 +316,13 @@ export default function HumanizerPage() {
           </div>
         )}
 
-        <div className="relative mb-5 overflow-hidden rounded-l border border-line bg-white p-6 shadow-sm">
+        <div className="relative mb-5 overflow-hidden rounded-l border border-line bg-paper p-6 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1 rounded-m border border-line bg-paper-sunken p-0.5">
               <button
                 onClick={() => setInputMode("paste")}
                 className={`flex items-center gap-1.5 rounded-s px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                  inputMode === "paste" ? "bg-white text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
+                  inputMode === "paste" ? "bg-paper text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
                 }`}
               >
                 Paste text
@@ -330,7 +330,7 @@ export default function HumanizerPage() {
               <button
                 onClick={() => setInputMode("upload")}
                 className={`flex items-center gap-1.5 rounded-s px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                  inputMode === "upload" ? "bg-white text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
+                  inputMode === "upload" ? "bg-paper text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
                 }`}
               >
                 <Upload size={13} /> Upload a file
@@ -351,7 +351,7 @@ export default function HumanizerPage() {
                           : "Balanced rewrite (default)"
                     }
                     className={`rounded-s px-2.5 py-1.5 text-[12px] font-semibold transition-colors ${
-                      intensity === i.value ? "bg-white text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
+                      intensity === i.value ? "bg-paper text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
                     }`}
                   >
                     {i.label}
@@ -361,7 +361,7 @@ export default function HumanizerPage() {
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value as Tone | "")}
-                className="rounded-m border border-line-strong bg-white px-2.5 py-[7px] text-[12px] font-semibold text-ink-soft outline-none focus:border-diamond-deep"
+                className="rounded-m border border-line-strong bg-paper px-2.5 py-[7px] text-[12px] font-semibold text-ink-soft outline-none focus:border-diamond-deep"
               >
                 {TONES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -388,7 +388,7 @@ export default function HumanizerPage() {
                 placeholder={PLACEHOLDER}
                 rows={5}
                 disabled={isLoading}
-                className="w-full resize-none rounded-m border border-line-strong p-3 text-[14px] outline-none transition-colors focus:border-diamond-deep disabled:bg-paper-sunken"
+                className="w-full resize-none rounded-m border border-line-strong bg-paper p-3 text-[14px] text-ink outline-none transition-colors focus:border-diamond-deep disabled:bg-paper-sunken"
               />
             </>
           ) : (
@@ -443,7 +443,7 @@ export default function HumanizerPage() {
         {result && (
           <div key={JSON.stringify(result)} className="animate-fade-in-up">
             <div className="mb-5 grid grid-cols-[2fr_1fr] gap-5">
-              <div className="rounded-l border border-line bg-white p-6 shadow-sm">
+              <div className="rounded-l border border-line bg-paper p-6 shadow-sm">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
                   <h3 className="text-[15px] font-semibold">Before / after</h3>
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -459,7 +459,7 @@ export default function HumanizerPage() {
                       onClick={handleSendToEditor}
                       disabled={isSendingToEditor}
                       title="Create a new document with this humanized text"
-                      className="flex items-center gap-1.5 rounded-m bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-50"
+                      className="flex items-center gap-1.5 rounded-m bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-paper disabled:opacity-50"
                     >
                       <SendHorizonal size={13} /> {isSendingToEditor ? "Sending…" : "Send to Editor"}
                     </button>
@@ -469,7 +469,7 @@ export default function HumanizerPage() {
                 <TextDiff original={result.original_text} humanized={result.humanized_text} />
               </div>
 
-              <div className="flex flex-col items-center justify-center rounded-l border border-line bg-white p-6 shadow-sm">
+              <div className="flex flex-col items-center justify-center rounded-l border border-line bg-paper p-6 shadow-sm">
                 <ScoreGauge value={result.score_after} label="Human score" />
                 <p className="mt-3.5 max-w-[26ch] text-center text-[12.5px] text-ink-faint">
                   Higher confidence this text will read as written by a human.
@@ -478,14 +478,14 @@ export default function HumanizerPage() {
             </div>
 
             <div className="grid grid-cols-[1fr_1fr] gap-5">
-              <div className="rounded-l border border-line bg-white shadow-sm">
+              <div className="rounded-l border border-line bg-paper shadow-sm">
                 <div className="border-b border-line px-5 py-4">
                   <h3 className="text-[15px] font-semibold">Readability</h3>
                 </div>
                 <ReadabilityCompare before={result.readability_before} after={result.readability_after} />
               </div>
 
-              <div className="rounded-l border border-line bg-white shadow-sm">
+              <div className="rounded-l border border-line bg-paper shadow-sm">
                 <div className="border-b border-line px-5 py-4">
                   <h3 className="text-[15px] font-semibold">Metric breakdown (after)</h3>
                 </div>

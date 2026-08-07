@@ -223,7 +223,9 @@ def build_llm_answer(question: str, matches: list[ScoredChunk]) -> "llm.LLMResul
         "You answer the user's question using ONLY the provided source excerpts. "
         "Write a clear, direct answer in your own words. If the excerpts don't "
         "actually answer the question, say so honestly instead of guessing. "
-        "Do not invent facts that aren't in the excerpts."
+        "Do not invent facts that aren't in the excerpts. "
+        "Always answer in English, even if the question or the source excerpts "
+        "are written in another language."
     )
     user_message = f"Question: {question}\n\nSource excerpts:\n\n{context}"
     return llm.complete(system, user_message, max_tokens=600)

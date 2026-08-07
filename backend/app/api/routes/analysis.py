@@ -16,7 +16,9 @@ from app.schemas.analysis import (
     TextAnalysisRequest,
 )
 from app.services import llm
+from app.services.activity import log_activity
 from app.services.ai_provider import get_ai_provider
+from app.services.usage import check_quota, record_usage
 
 router = APIRouter(prefix="/api", tags=["analysis"])
 
@@ -48,6 +50,7 @@ def humanize_text(
         )
     if not llm.is_configured():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=NO_GROQ_DETAIL)
+    check_quota(db, current_user)
 
     provider = get_ai_provider()
     try:
@@ -59,6 +62,7 @@ def humanize_text(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Groq returned a response that couldn't be parsed. Try again.",
         )
+    record_usage(db, current_user, result.total_tokens)
 
     metrics_before = asdict(result.metrics_before)
     metrics_after = asdict(result.metrics_after)
@@ -89,6 +93,8 @@ def humanize_text(
         db.commit()
     except Exception:
         db.rollback()
+
+    log_activity(db, current_user.id, "ran the Humanizer on a text")
 
     return HumanizeResponse(
         original_text=result.original_text,
@@ -142,6 +148,7 @@ def detect_text(
 ):
     if not llm.is_configured():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=NO_GROQ_DETAIL)
+    check_quota(db, current_user)
 
     provider = get_ai_provider()
     try:
@@ -153,6 +160,7 @@ def detect_text(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Groq returned a response that couldn't be parsed. Try again.",
         )
+    record_usage(db, current_user, result.total_tokens)
 
     flags = [{"text": f.text, "severity": f.severity} for f in result.flags]
     metrics = asdict(result.metrics)
@@ -173,6 +181,8 @@ def detect_text(
         db.commit()
     except Exception:
         db.rollback()
+
+    log_activity(db, current_user.id, "ran the AI Detector on a text")
 
     return DetectResponse(
         human_score=result.human_score,

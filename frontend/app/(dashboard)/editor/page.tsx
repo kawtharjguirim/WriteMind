@@ -67,7 +67,7 @@ export default function EditorListPage() {
       </header>
 
       <div className="mx-auto max-w-[900px] p-7">
-        <div className="mb-4 flex items-center gap-2 rounded-m border border-line bg-white px-3 py-2.5 focus-within:border-diamond-deep">
+        <div className="mb-4 flex items-center gap-2 rounded-m border border-line bg-paper px-3 py-2.5 focus-within:border-diamond-deep">
           <Search size={15} className="shrink-0 text-ink-faint" />
           <input
             value={query}
@@ -82,7 +82,7 @@ export default function EditorListPage() {
           )}
         </div>
 
-        <div className="rounded-l border border-line bg-white shadow-sm">
+        <div className="rounded-l border border-line bg-paper shadow-sm">
           {documents === null && <p className="p-5 text-sm text-ink-faint">Loading documents…</p>}
           {documents?.length === 0 && (
             <p className="p-5 text-sm text-ink-faint">

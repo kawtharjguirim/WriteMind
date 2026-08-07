@@ -429,7 +429,7 @@ function BuilderInner() {
           </button>
           <button
             onClick={() => setRunPanelOpen(true)}
-            className="flex items-center gap-1.5 rounded-m bg-ink px-4 py-2 text-[13px] font-semibold text-white"
+            className="flex items-center gap-1.5 rounded-m bg-ink px-4 py-2 text-[13px] font-semibold text-paper"
           >
             <Play size={13} />
             Run
@@ -596,7 +596,7 @@ function BuilderInner() {
                 <button
                   onClick={handleRun}
                   disabled={running}
-                  className="mt-4 flex items-center justify-center gap-1.5 rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="mt-4 flex items-center justify-center gap-1.5 rounded-m bg-ink px-4 py-2.5 text-sm font-semibold text-paper disabled:opacity-50"
                 >
                   {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={13} />}
                   {running ? "Starting…" : "Run"}

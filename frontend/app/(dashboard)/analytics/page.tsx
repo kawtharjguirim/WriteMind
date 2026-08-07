@@ -54,7 +54,7 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-l border border-line bg-white p-5 shadow-sm">
+    <div className="rounded-l border border-line bg-paper p-5 shadow-sm">
       <h3 className="text-[15px] font-semibold">{title}</h3>
       <p className="mb-3 font-mono text-[11.5px] text-ink-faint">{subtitle}</p>
       <div className="h-[220px]">{children}</div>
@@ -75,7 +75,7 @@ function BarTooltip({
 }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="rounded-m border border-line bg-white px-3 py-2 shadow-lg">
+    <div className="rounded-m border border-line bg-paper px-3 py-2 shadow-lg">
       <p className="font-mono text-[11px] text-ink-faint">{label}</p>
       <p className="text-[13px] font-semibold text-ink">
         {payload[0].value}
@@ -102,7 +102,7 @@ function DonutCard({
 }) {
   const hasData = total > 0;
   return (
-    <div className="rounded-l border border-line bg-white p-5 shadow-sm">
+    <div className="rounded-l border border-line bg-paper p-5 shadow-sm">
       <h3 className="text-[15px] font-semibold">{title}</h3>
       <p className="mb-3 font-mono text-[11.5px] text-ink-faint">{subtitle}</p>
       {hasData ? (
@@ -126,7 +126,7 @@ function DonutCard({
                 content={({ active, payload }) => {
                   if (!active || !payload || payload.length === 0) return null;
                   return (
-                    <div className="rounded-m border border-line bg-white px-3 py-2 shadow-lg">
+                    <div className="rounded-m border border-line bg-paper px-3 py-2 shadow-lg">
                       <p className="text-[13px] font-semibold text-ink">
                         {payload[0].name}: {payload[0].value}
                       </p>
@@ -314,7 +314,7 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="mb-5 grid grid-cols-3 gap-5">
-          <div className="col-span-2 rounded-l border border-line bg-white p-5 shadow-sm">
+          <div className="col-span-2 rounded-l border border-line bg-paper p-5 shadow-sm">
             <h3 className="text-[15px] font-semibold">Human score trend</h3>
             <p className="mb-3 font-mono text-[11.5px] text-ink-faint">
               Average Humanizer score per {granularity} — 0 where no document was scored
@@ -371,7 +371,7 @@ export default function AnalyticsPage() {
             totalLabel="sources"
           />
 
-          <div className="col-span-2 rounded-l border border-line bg-white shadow-sm">
+          <div className="col-span-2 rounded-l border border-line bg-paper shadow-sm">
             <div className="border-b border-line px-5 py-4">
               <h3 className="text-[15px] font-semibold">Details</h3>
             </div>

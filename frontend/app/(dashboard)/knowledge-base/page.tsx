@@ -30,7 +30,7 @@ function TypeBreakdown({ sources }: { sources: KnowledgeSource[] }) {
   const max = Math.max(...rows.map(([, count]) => count), 1);
 
   return (
-    <div className="mt-4 rounded-l border border-line bg-white shadow-sm">
+    <div className="mt-4 rounded-l border border-line bg-paper shadow-sm">
       <div className="border-b border-line px-5 py-4">
         <h3 className="text-[15px] font-semibold">Breakdown by type</h3>
       </div>
@@ -158,7 +158,7 @@ export default function KnowledgeBasePage() {
             }}
             onClick={() => fileInputRef.current?.click()}
             className={`mb-4 cursor-pointer rounded-l border-[1.5px] border-dashed p-10 text-center transition-colors ${
-              isDragging ? "border-diamond-deep bg-diamond-tint" : "border-line-strong bg-white"
+              isDragging ? "border-diamond-deep bg-diamond-tint" : "border-line-strong bg-paper"
             }`}
           >
             <Upload size={26} className="mx-auto mb-3 text-diamond-deep" />
@@ -169,7 +169,7 @@ export default function KnowledgeBasePage() {
             {uploadError && <p className="mt-2 text-[12.5px] text-flag">{uploadError}</p>}
           </div>
 
-          <div className="rounded-l border border-line bg-white shadow-sm">
+          <div className="rounded-l border border-line bg-paper shadow-sm">
             {sources?.length === 0 && (
               <p className="p-5 text-sm text-ink-faint">No sources yet — import a file to get started.</p>
             )}
@@ -187,7 +187,7 @@ export default function KnowledgeBasePage() {
           {sources && sources.length > 0 && <TypeBreakdown sources={sources} />}
         </div>
 
-        <div className="flex flex-col rounded-l border border-line bg-white shadow-sm">
+        <div className="flex flex-col rounded-l border border-line bg-paper shadow-sm">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h3 className="text-[15px] font-semibold">Ask your sources</h3>
             <span className="rounded-full bg-teal-tint px-2.5 py-1 font-mono text-[11px] text-teal-deep">
@@ -214,7 +214,7 @@ export default function KnowledgeBasePage() {
                         {m.citations.map((c, j) => (
                           <span
                             key={j}
-                            className="rounded-full border border-line-strong bg-white px-2.5 py-1 font-mono text-[10.5px] text-ink-soft"
+                            className="rounded-full border border-line-strong bg-paper px-2.5 py-1 font-mono text-[10.5px] text-ink-soft"
                           >
                             {c.filename}
                           </span>

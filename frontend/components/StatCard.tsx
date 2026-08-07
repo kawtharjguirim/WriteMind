@@ -18,7 +18,7 @@ export function StatCard({ icon: Icon, iconTint, value, label, delta }: StatCard
   const tint = TINT_CLASSES[iconTint];
 
   return (
-    <div className="rounded-l border border-line bg-white p-5 shadow-sm">
+    <div className="rounded-l border border-line bg-paper p-5 shadow-sm">
       <div className="mb-3.5 flex items-start justify-between">
         <div className={`flex h-[34px] w-[34px] items-center justify-center rounded-m ${tint.bg}`}>
           <Icon size={17} className={tint.text} />

@@ -125,24 +125,19 @@ TEMPLATES = [
         ),
     },
     {
-        "id": "api-documentation",
-        "title": "API Documentation",
-        "category": "Technical",
-        "description": "A template for documenting a single REST endpoint.",
+        "id": "linkedin-post",
+        "title": "LinkedIn Post",
+        "category": "Marketing",
+        "description": "A structure for a LinkedIn post that hooks readers and drives engagement.",
         "content": (
-            "<h1>[Endpoint Name]</h1>"
-            "<p><code>[METHOD] /api/[path]</code></p>"
-            "<h2>Description</h2>"
-            "<p>[What this endpoint does.]</p>"
-            "<h2>Authentication</h2>"
-            "<p>[e.g., Bearer token required.]</p>"
-            "<h2>Request Parameters</h2>"
-            "<table><tr><th>Name</th><th>Type</th><th>Required</th><th>Description</th></tr>"
-            "<tr><td>[param]</td><td>[type]</td><td>[yes/no]</td><td>[description]</td></tr></table>"
-            "<h2>Response</h2>"
-            "<pre><code>{\n  \"field\": \"value\"\n}</code></pre>"
-            "<h2>Errors</h2>"
-            "<p>[Status codes and what they mean.]</p>"
+            "<p>[Hook: a bold statement, surprising stat, or question that stops the scroll.]</p>"
+            "<p>[1-2 sentences setting up the story or insight — what happened, or what you noticed.]</p>"
+            "<p>[The core lesson, framework, or turning point. Break it into short lines or a numbered "
+            "list for readability.]</p>"
+            "<ol><li>[Point 1]</li><li>[Point 2]</li><li>[Point 3]</li></ol>"
+            "<p>[What this means for the reader, or the result you got.]</p>"
+            "<p>[Closing line: a question to invite comments, or a call to action.]</p>"
+            "<p>[#relevant #hashtags #here]</p>"
         ),
     },
     {

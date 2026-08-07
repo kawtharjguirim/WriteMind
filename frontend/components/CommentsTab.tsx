@@ -78,7 +78,7 @@ export function CommentsTab({ token, documentId }: { token: string | null; docum
         <button
           onClick={handleSend}
           disabled={isSending || !draft.trim()}
-          className="rounded-m bg-ink px-3.5 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+          className="rounded-m bg-ink px-3.5 py-2 text-[13px] font-semibold text-paper disabled:opacity-50"
         >
           Add
         </button>

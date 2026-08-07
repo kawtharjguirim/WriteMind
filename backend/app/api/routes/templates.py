@@ -8,6 +8,8 @@ from app.db.models import Document, User, UserTemplate
 from app.schemas.documents import DocumentDetail
 from app.schemas.templates import TemplateGenerateRequest, TemplateOut, UserTemplateCreate, UserTemplateOut
 from app.services import llm
+from app.services.activity import log_activity
+from app.services.usage import check_quota, record_usage
 
 router = APIRouter(prefix="/api/templates", tags=["templates"])
 
@@ -24,7 +26,7 @@ GENERATE_SYSTEM_PROMPT = (
 )
 
 
-def _generate_from_content(template_content: str, context: str) -> str:
+def _generate_from_content(template_content: str, context: str, db: Session, user: User) -> str:
     if not llm.is_configured():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -34,15 +36,17 @@ def _generate_from_content(template_content: str, context: str) -> str:
                 "template with its blank placeholder structure."
             ),
         )
+    check_quota(db, user)
     user_message = f"Brief: {context}\n\nTemplate to fill in:\n{template_content}"
     try:
-        result = llm.complete(GENERATE_SYSTEM_PROMPT, user_message, max_tokens=1500)
+        llm_result = llm.complete(GENERATE_SYSTEM_PROMPT, user_message, max_tokens=1500)
     except llm.LLMError as e:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+    record_usage(db, user, llm_result.total_tokens)
 
     # Un LLM ignore parfois la consigne "pas de balises markdown" — on les
     # retire si elles apparaissent, plutot que de les laisser polluer le HTML.
-    cleaned = result.strip()
+    cleaned = llm_result.text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.split("\n", 1)[-1]
         if cleaned.endswith("```"):
@@ -78,6 +82,7 @@ def use_template(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+    log_activity(db, current_user.id, f'created a document from the "{template["title"]}" template')
     return doc
 
 
@@ -172,6 +177,7 @@ def use_my_template(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+    log_activity(db, current_user.id, f'created a document from the "{template.title}" template')
     return doc
 
 
@@ -190,7 +196,7 @@ def generate_from_template(
     if template is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
 
-    generated_content = _generate_from_content(template["content"], payload.context)
+    generated_content = _generate_from_content(template["content"], payload.context, db, current_user)
 
     doc = Document(
         owner_id=current_user.id,
@@ -202,6 +208,7 @@ def generate_from_template(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+    log_activity(db, current_user.id, f'generated a document from the "{template["title"]}" template with AI')
     return doc
 
 
@@ -222,7 +229,7 @@ def generate_from_my_template(
     if template is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found")
 
-    generated_content = _generate_from_content(template.content, payload.context)
+    generated_content = _generate_from_content(template.content, payload.context, db, current_user)
 
     doc = Document(
         owner_id=current_user.id,
@@ -234,4 +241,5 @@ def generate_from_my_template(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+    log_activity(db, current_user.id, f'generated a document from the "{template.title}" template with AI')
     return doc

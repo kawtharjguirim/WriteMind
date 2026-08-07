@@ -11,6 +11,7 @@ from app.db.models import Document, Team, TeamInvitation, TeamMembership, User
 from app.schemas.team import (
     InvitationPreviewOut,
     InviteSentOut,
+    PendingInvitationOut,
     TeamCreate,
     TeamInviteRequest,
     TeamMemberOut,
@@ -39,7 +40,26 @@ def _serialize_team(db: Session, team: Team) -> TeamOut:
             )
         )
     members_out.sort(key=lambda m: (m.role != "owner", m.joined_at))
-    return TeamOut(id=team.id, name=team.name, owner_id=team.owner_id, created_at=team.created_at, members=members_out)
+
+    pending = (
+        db.query(TeamInvitation)
+        .filter(TeamInvitation.team_id == team.id, TeamInvitation.accepted_at.is_(None))
+        .order_by(TeamInvitation.created_at.desc())
+        .all()
+    )
+    pending_out = [
+        PendingInvitationOut(id=inv.id, email=inv.email, role=inv.role, created_at=inv.created_at)
+        for inv in pending
+    ]
+
+    return TeamOut(
+        id=team.id,
+        name=team.name,
+        owner_id=team.owner_id,
+        created_at=team.created_at,
+        members=members_out,
+        pending_invitations=pending_out,
+    )
 
 
 def _get_my_membership(db: Session, user: User) -> TeamMembership | None:
@@ -151,6 +171,35 @@ def invite_member(
 
     db.commit()
     return InviteSentOut(email=payload.email, role=payload.role, team_name=team.name)
+
+
+@router.delete("/invitations/{invitation_id}", response_model=TeamOut)
+def cancel_invitation(
+    invitation_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Annule une invitation en attente (pas encore acceptee). Reserve au
+    owner de l'equipe — meme permission que pour en envoyer une."""
+    membership = _get_my_membership(db, current_user)
+    if membership is None or membership.role != "owner":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the team owner can cancel invitations")
+
+    invitation = (
+        db.query(TeamInvitation)
+        .filter(TeamInvitation.id == invitation_id, TeamInvitation.team_id == membership.team_id)
+        .first()
+    )
+    if invitation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invitation not found")
+    if invitation.accepted_at is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This invitation was already accepted")
+
+    db.delete(invitation)
+    db.commit()
+
+    team = db.query(Team).filter(Team.id == membership.team_id).first()
+    return _serialize_team(db, team)
 
 
 @router.get("/invitations/{token}", response_model=InvitationPreviewOut)

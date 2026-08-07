@@ -175,7 +175,7 @@ export default function DetectorPage() {
 
       <div className="mx-auto max-w-[1220px] p-7">
         {showHistory && (
-          <div className="animate-fade-in-up mb-5 rounded-l border border-line bg-white shadow-sm">
+          <div className="animate-fade-in-up mb-5 rounded-l border border-line bg-paper shadow-sm">
             <div className="border-b border-line px-5 py-3.5">
               <h3 className="text-[15px] font-semibold">Past analyses</h3>
             </div>
@@ -211,12 +211,12 @@ export default function DetectorPage() {
           </div>
         )}
 
-        <div className="relative mb-5 overflow-hidden rounded-l border border-line bg-white p-6 shadow-sm">
+        <div className="relative mb-5 overflow-hidden rounded-l border border-line bg-paper p-6 shadow-sm">
           <div className="mb-3 flex items-center gap-1 rounded-m border border-line bg-paper-sunken p-0.5">
             <button
               onClick={() => setInputMode("paste")}
               className={`flex items-center gap-1.5 rounded-s px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                inputMode === "paste" ? "bg-white text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
+                inputMode === "paste" ? "bg-paper text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
               }`}
             >
               Paste text
@@ -224,7 +224,7 @@ export default function DetectorPage() {
             <button
               onClick={() => setInputMode("upload")}
               className={`flex items-center gap-1.5 rounded-s px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                inputMode === "upload" ? "bg-white text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
+                inputMode === "upload" ? "bg-paper text-ink shadow-sm" : "text-ink-faint hover:text-ink-soft"
               }`}
             >
               <Upload size={13} /> Upload a file
@@ -247,7 +247,7 @@ export default function DetectorPage() {
                 placeholder={PLACEHOLDER}
                 rows={5}
                 disabled={isLoading}
-                className="w-full resize-none rounded-m border border-line-strong p-3 text-[14px] outline-none transition-colors focus:border-diamond-deep disabled:bg-paper-sunken"
+                className="w-full resize-none rounded-m border border-line-strong bg-paper p-3 text-[14px] text-ink outline-none transition-colors focus:border-diamond-deep disabled:bg-paper-sunken"
               />
             </>
           ) : (
@@ -285,7 +285,7 @@ export default function DetectorPage() {
             <button
               onClick={handleDetect}
               disabled={isLoading || !input.trim()}
-              className="ml-auto rounded-m bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-transform disabled:opacity-50 active:scale-[0.97]"
+              className="ml-auto rounded-m bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-transform disabled:opacity-50 active:scale-[0.97]"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
@@ -301,7 +301,7 @@ export default function DetectorPage() {
 
         {result && (
           <div key={JSON.stringify(result)} className="animate-fade-in-up grid grid-cols-[2fr_1fr] gap-5">
-            <div className="rounded-l border border-line bg-white shadow-sm">
+            <div className="rounded-l border border-line bg-paper shadow-sm">
               <div className="flex items-center justify-between border-b border-line px-5 py-4">
                 <h3 className="text-[15px] font-semibold">Analyzed text</h3>
                 <span className="rounded-full bg-flag-tint px-2.5 py-1 font-mono text-[11px] text-flag">
@@ -317,13 +317,13 @@ export default function DetectorPage() {
             </div>
 
             <div className="flex flex-col gap-4">
-              <div className="rounded-l border border-line bg-white p-6 text-center shadow-sm">
+              <div className="rounded-l border border-line bg-paper p-6 text-center shadow-sm">
                 <ScoreGauge value={result.human_score} label="Human score" tone={result.human_score >= 60 ? "diamond" : "flag"} />
                 <span className="mt-3.5 inline-block rounded-full bg-flag-tint px-3 py-1.5 font-mono text-[12px] text-flag">
                   AI probability: {result.ai_probability}%
                 </span>
               </div>
-              <div className="rounded-l border border-line bg-white shadow-sm">
+              <div className="rounded-l border border-line bg-paper shadow-sm">
                 <div className="border-b border-line px-5 py-4">
                   <h3 className="text-[15px] font-semibold">Explanatory report</h3>
                 </div>

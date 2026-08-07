@@ -60,7 +60,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-[2fr_1fr] gap-5">
-          <div className="rounded-l border border-line bg-white shadow-sm">
+          <div className="rounded-l border border-line bg-paper shadow-sm">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h3 className="text-[15px] font-semibold">Recent documents</h3>
             </div>
@@ -75,7 +75,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-l border border-line bg-white shadow-sm">
+          <div className="rounded-l border border-line bg-paper shadow-sm">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h3 className="text-[15px] font-semibold">Recent activity</h3>
             </div>

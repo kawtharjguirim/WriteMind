@@ -98,4 +98,4 @@ def assist(
     except llm.LLMError as e:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
 
-    return AssistResponse(result=result)
+    return AssistResponse(result=result.text)

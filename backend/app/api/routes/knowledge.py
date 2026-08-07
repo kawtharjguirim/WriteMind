@@ -130,7 +130,7 @@ def ask_knowledge_base(
     if matches:
         if llm.is_configured():
             try:
-                answer = build_llm_answer(payload.question, matches)
+                answer = build_llm_answer(payload.question, matches).text
             except llm.LLMError:
                 answer = build_extractive_answer(payload.question, matches)
         else:
@@ -142,7 +142,7 @@ def ask_knowledge_base(
         # mieux que le message honnete ci-dessous.
         broad_matches = broad_context_chunks(flat_chunks)
         try:
-            answer = build_llm_answer(payload.question, broad_matches)
+            answer = build_llm_answer(payload.question, broad_matches).text
             matches = broad_matches
         except llm.LLMError:
             answer = build_extractive_answer(payload.question, matches)
