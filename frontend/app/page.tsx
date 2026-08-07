@@ -526,22 +526,22 @@ function AgentsSection() {
   const [hovered, setHovered] = useState<number | null>(null);
 
   return (
-    <section id="agents" className="bg-gradient-to-br from-[#04231A] via-[#00614A] to-[#00A87D]">
+    <section id="agents" className="border-y border-line bg-paper-sunken">
       <div className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
         <div className="max-w-lg">
-          <p className="mb-3 flex items-center gap-2 font-mono text-[12px] uppercase tracking-wider text-diamond">
-            <span className="h-px w-5 bg-diamond" />
+          <p className="mb-3 flex items-center gap-2 font-mono text-[12px] uppercase tracking-wider text-diamond-deep">
+            <span className="h-px w-5 bg-diamond-deep" />
             AI Studio
           </p>
-          <h2 className="text-3xl text-white sm:text-4xl">10 agents, chained however you need</h2>
-          <p className="mt-4 text-[15.5px] leading-relaxed text-white/70">
+          <h2 className="text-3xl sm:text-4xl">10 agents, chained however you need</h2>
+          <p className="mt-4 text-[15.5px] leading-relaxed text-ink-soft">
             Each agent does one job well. Connect them into a workflow — no code required — and run
             the whole chain in one pass.
           </p>
         </div>
 
         <div className="relative mt-14">
-          <div className="pointer-events-none absolute left-0 right-0 top-1/2 hidden h-px -translate-y-1/2 bg-white/15 sm:block" />
+          <div className="pointer-events-none absolute left-0 right-0 top-1/2 hidden h-px -translate-y-1/2 bg-line-strong sm:block" />
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-5">
             {AGENTS.map((agent, i) => (
               <Reveal key={agent.name} delay={i * 60}>
@@ -551,17 +551,15 @@ function AgentsSection() {
                   className="relative flex flex-col items-center text-center"
                 >
                   <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-full border-2 transition-all duration-200 ${
-                      hovered === i
-                        ? "border-diamond bg-white/10 text-diamond shadow-[0_10px_25px_-10px_rgba(0,217,163,0.6)]"
-                        : "border-white/25 bg-white/5 text-white/70"
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border-2 bg-paper transition-all duration-200 ${
+                      hovered === i ? "border-diamond-deep text-diamond-deep shadow-[0_10px_25px_-10px_rgba(0,168,125,0.5)]" : "border-line-strong text-ink-soft"
                     }`}
                   >
                     <agent.icon size={18} />
                   </div>
-                  <p className="mt-3 text-[12.5px] font-semibold text-white">{agent.name}</p>
+                  <p className="mt-3 text-[12.5px] font-semibold text-ink">{agent.name}</p>
                   <p
-                    className={`mt-1 max-w-[130px] text-[11px] leading-snug text-white/60 transition-opacity duration-200 ${
+                    className={`mt-1 max-w-[130px] text-[11px] leading-snug text-ink-faint transition-opacity duration-200 ${
                       hovered === i ? "opacity-100" : "opacity-0 sm:opacity-70"
                     }`}
                   >
@@ -576,7 +574,7 @@ function AgentsSection() {
         <div className="mt-14 flex justify-center">
           <Link
             href="/register"
-            className="rounded-m bg-white px-5 py-2.5 text-sm font-semibold text-[#04231A] transition-transform active:scale-[0.97]"
+            className="rounded-m bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-transform active:scale-[0.97]"
           >
             Build a workflow
           </Link>
