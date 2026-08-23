@@ -453,9 +453,9 @@ function Hero() {
               See the AI modules
             </a>
           </div>
-          <p className="mt-4 font-mono text-[11.5px] text-ink-faint">
-            No credit card required · Free plan includes 3 documents
-          </p>
+          
+            
+          
 
           <div className="mt-10 flex items-center gap-8 border-t border-line pt-6">
             {HERO_STATS.map((stat) => (

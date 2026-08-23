@@ -109,7 +109,7 @@ export function RichTextEditor({ content, onChange, onSelectionText, editorRef }
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: false, underline: false }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true }),
       Image,

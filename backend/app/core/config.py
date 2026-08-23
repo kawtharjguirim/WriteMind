@@ -27,7 +27,11 @@ class Settings(BaseSettings):
     # Cle API Groq. Laisse vide pour rester sur les heuristiques locales
     # (voir app/services/ai_provider.py et app/services/llm.py).
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    # llama-3.3-70b-versatile et llama-3.1-8b-instant ont ete depreciees par
+    # Groq (annonce du 17 juin 2026, arret le 16 aout 2026) — remplacees par
+    # openai/gpt-oss-120b (equivalent qualite/taille) et openai/gpt-oss-20b
+    # (equivalent rapide/economique). Voir https://console.groq.com/docs/deprecations
+    groq_model: str = "openai/gpt-oss-120b"
     # Optionnel: un modele "raisonnement" (ex: qwen/qwen3-32b) pour les taches
     # qui en beneficieraient (ex: detect()). Pas encore utilise ailleurs dans
     # le code — declare ici pour que .env puisse le contenir sans faire

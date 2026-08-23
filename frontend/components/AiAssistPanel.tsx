@@ -100,6 +100,8 @@ export function AiAssistPanel({ editor, token, selectedText }: AiAssistPanelProp
         setError("AI assist needs a Groq API key configured on the backend. See the README.");
       } else if (err instanceof ApiError && err.status === 422) {
         setError(err.message);
+      } else if (err instanceof ApiError && err.status === 502) {
+        setError(`Groq call failed: ${err.message}`);
       } else {
         setError("Something went wrong. Try again in a moment.");
       }
